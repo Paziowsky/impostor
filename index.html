@@ -99,7 +99,7 @@ function viewFor(id){
   return {code:S.code,me:id,hostId:S.hostId,status:S.status,round:S.round,
     settings:{...S.settings,custom:id===S.hostId?S.settings.custom:''},
     players:S.players.map(x=>({id:x.id,name:x.name,score:x.score||0,on:x.id===S.hostId||!!x.on,clues:x.cluesR===S.round?(x.clues||[]):[],voted:x.voteR===S.round&&!!x.vote})),
-    inGame:inG,order:S.order||[],
+    inGame:inG,order:S.order||[],turn:S.status==='play'?curTurn():null,circle:Math.floor((S.turn||0)/Math.max(1,(S.order||[]).length))+1,
     card:S.status==='lobby'?null:{inGame:inG.includes(id),imp:isImp,w:isImp?'':S.w,c:isImp&&S.settings.hint===false?'':S.c,impCount:S.imp.length},
     myVote:me.voteR===S.round?me.vote||'':'',
     result:S.status==='reveal'?{...S.result,w:S.w,c:S.c,imp:S.imp}:null};
@@ -119,13 +119,23 @@ function onHostMsg(d){
   }
   const id=String(d.from),p=P(id);if(!p)return;p.seen=Date.now();
   if(d.t==='ping'){if(!p.on){p.on=true;commit()}return}
-  if(d.t==='clue'&&S.status==='play'&&S.inGame.includes(id)){const v=String(d.text||'').trim().slice(0,40);if(!v)return;p.clues=p.cluesR===S.round?[...(p.clues||[]),v].slice(-5):[v];p.cluesR=S.round;commit()}
-  else if(d.t==='vote'&&S.status==='vote'&&S.inGame.includes(id)&&S.inGame.includes(d.target)&&d.target!==id){p.vote=d.target;p.voteR=S.round;commit()}
+  if(d.t==='clue')addClue(id,d.text);
+  else if(d.t==='vote')setVote(id,d.target);
   else if(d.t==='bye'){S.players=S.players.filter(x=>x.id!==id);pub(base+'/p/'+id,null,true);commit()}
 }
+const curTurn=()=>S.order.length?S.order[(S.turn||0)%S.order.length]:null;
+function addClue(id,v){
+  if(S.status!=='play'||id!==curTurn())return;const p=P(id);v=String(v||'').trim().slice(0,40);if(!p||!v)return;
+  p.clues=p.cluesR===S.round?[...(p.clues||[]),v].slice(-10):[v];p.cluesR=S.round;S.turn=(S.turn||0)+1;commit();
+}
+function setVote(id,target){
+  if(S.status!=='vote'||!S.inGame.includes(id)||!S.inGame.includes(target)||target===id)return;
+  const p=P(id);if(!p)return;p.vote=target;p.voteR=S.round;
+  if(S.inGame.every(x=>{const q=P(x);return !q||(q.voteR===S.round&&q.vote)}))showResults();else commit();
+}
 function startRound(){
-  const s=S.settings,ids=S.players.filter(p=>p.id===myId||p.on).map(p=>p.id);
-  if(ids.length<3)return toast('Potrzeba co najmniej 3 graczy online.');
+  const s=S.settings,ids=S.players.map(p=>p.id);
+  if(ids.length<3)return toast('Potrzeba co najmniej 3 graczy.');
   let pool;
   if(s.cat==='Własne hasła')pool=String(s.custom||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(w=>[w,'']);
   else if(WORDS[s.cat])pool=WORDS[s.cat].map(w=>[w,s.cat]);
@@ -134,7 +144,7 @@ function startRound(){
   let used=new Set(S.used||[]),fresh=pool.filter(p=>!used.has(p[0]));if(!fresh.length){fresh=pool;used=new Set()}
   const [w,c]=fresh[Math.floor(Math.random()*fresh.length)];
   const n=Math.min(s.imp||1,Math.max(1,Math.floor((ids.length-1)/2)));
-  Object.assign(S,{status:'play',round:S.round+1,w,c,imp:shuffle(ids).slice(0,n),inGame:ids,order:shuffle(ids),result:null,used:[...used,w].slice(-60)});
+  Object.assign(S,{status:'play',round:S.round+1,w,c,imp:shuffle(ids).slice(0,n),inGame:ids,order:shuffle(ids),turn:0,result:null,used:[...used,w].slice(-60)});
   commit();
 }
 function showResults(){
@@ -245,18 +255,19 @@ function vHome(){
     <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
       <li>Gospodarz zakłada pokój i wysyła link albo kod. Potrzeba min. 3 osób. Gospodarz nie może zamykać tej karty w trakcie gry – pokój działa w jego przeglądarce.</li>
       <li>Każdy odkrywa swoją kartę – tak, żeby nikt nie widział ekranu.</li>
-      <li>W podanej kolejności każdy mówi (na czacie głosowym) lub wpisuje jedno skojarzenie. Nie za oczywiste, bo impostor podsłuchuje!</li>
-      <li>Głosujecie. Złapany impostor może jeszcze zgadnąć hasło.</li>
+      <li>Po kolei każdy wpisuje jedno skojarzenie – gra pilnuje kolejności, bez limitu czasu. Nie za oczywiste, bo impostor podsłuchuje!</li>
+      <li>Głosujecie – wyniki pokazują się same, gdy zagłosują wszyscy. Złapany impostor może jeszcze zgadnąć hasło.</li>
       <li>Punkty: drużyna +1 za złapanie, impostor +2 za ucieczkę lub odgadnięcie hasła.</li>
     </ol></section>`;
 }
 function vPlayers(showClues){
   const list=showClues&&V.order.length?V.order.map(id=>V.players.find(p=>p.id===id)||{id,name:'(wyszedł)',gone:1,clues:[]}):V.players;
-  return `<ul class="pl">${list.map((p,i)=>`<li>
+  return `<ul class="pl">${list.map((p,i)=>`<li${showClues&&p.id===V.turn?' style="border-color:var(--red)"':''}>
     ${showClues?`<span class="tag">${i+1}</span>`:''}
     <span class="n">${esc(p.name)}${p.id===V.me?' <span class="mut">(ty)</span>':''}
       ${showClues&&p.clues?.length?`<div class="clue">${p.clues.map(esc).join(' · ')}</div>`:''}</span>
-    ${V.hostId===p.id?'<span class="tag r">gospodarz</span>':''}
+    ${showClues&&p.id===V.turn?'<span class="tag r">teraz</span>':''}
+    ${V.hostId===p.id&&!(showClues&&p.id===V.turn)?'<span class="tag r">gospodarz</span>':''}
     ${!p.gone&&!p.on?'<span class="tag">offline</span>':''}
     ${!showClues&&V.status!=='lobby'&&!V.inGame.includes(p.id)&&!p.gone?'<span class="tag">czeka</span>':''}
     <span class="mut" style="white-space:nowrap">${p.score||0} pkt</span>
@@ -265,7 +276,7 @@ function vPlayers(showClues){
 }
 const shareLink=()=>location.origin+location.pathname+'#'+code;
 function vLobby(){
-  const s=V.settings,h=isHost(),dis=h?'':'disabled',on=V.players.filter(p=>p.on).length,maxImp=Math.max(1,Math.floor((on-1)/2));
+  const s=V.settings,h=isHost(),dis=h?'':'disabled',on=V.players.length,maxImp=Math.max(1,Math.floor((on-1)/2));
   return `<section class="box" style="text-align:center">
     <span class="mut">Kod pokoju – wyślij znajomym link albo kod</span>
     <div class="code">${esc(code)}</div>
@@ -294,24 +305,26 @@ function myCard(){
   }<small style="opacity:.6">Dotknij, by ukryć</small></div></button>`;
 }
 function vPlay(){
-  const inG=V.inGame.includes(V.me);
-  return `<section style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><span class="lab" style="flex:0 1 auto">Runda ${V.round}</span><span class="mut" style="flex:0 1 auto">Zaczyna: ${esc(nameOf(V.order[0]))}</span></div>${myCard()}</section>
+  const inG=V.inGame.includes(V.me),mine=V.turn===V.me,who=esc(nameOf(V.turn));
+  return `<section style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><span class="lab" style="flex:0 1 auto">Runda ${V.round} · kółko ${V.circle}</span><span style="flex:0 1 auto;font-weight:700;color:${mine?'var(--red)':'inherit'}">${mine?'Twoja kolej!':'Teraz: '+who}</span></div>${myCard()}</section>
   <section class="box"><h2 style="font-size:22px">Skojarzenia po kolei</h2>
     ${vPlayers(true)}
-    ${inG?`<div class="row"><input id="cl" maxlength="40" placeholder="Wpisz swoje skojarzenie (opcjonalnie)"><button id="send" style="flex:0 0 auto">Dodaj</button></div>
-    <p class="mut" style="margin:0">Gracie przez czat głosowy? Mówcie skojarzenia na głos – wpisywanie jest dodatkiem.</p>`:''}
-    ${isHost()?`<button class="pri" id="tovote">Wszyscy gotowi – głosujemy</button>`:''}
+    ${inG?(mine?`<div class="row"><input id="cl" maxlength="40" placeholder="Twoje skojarzenie" autocomplete="off"><button class="pri" id="send" style="flex:0 0 auto">Wyślij</button></div>`:`<p style="margin:0">Czekaj na swoją kolej – teraz odpowiada <b>${who}</b>.</p>`):''}
+    <p class="mut" style="margin:0">Bez limitu czasu. Gdy wszyscy odpowiedzą, zaczyna się kolejne kółko – gospodarz decyduje, kiedy głosujecie.</p>
+    ${isHost()?`<div class="row"><button id="skip">Pomiń: ${who}</button><button class="pri" id="tovote">Przejdź do głosowania</button></div>`:''}
   </section>`;
 }
 function vVote(){
   const voters=V.players.filter(p=>V.inGame.includes(p.id)),done=voters.filter(p=>p.voted).length,my=V.myVote;
-  return `<section class="box"><h1 style="font-size:clamp(28px,7vw,40px)">Kto jest impostorem?</h1>
+  return `<section style="display:grid;gap:10px">${myCard()}</section>
+  <section class="box"><h1 style="font-size:clamp(28px,7vw,40px)">Kto jest impostorem?</h1>
     ${V.inGame.includes(V.me)?`<div style="display:grid;gap:8px">${V.inGame.filter(id=>id!==V.me).map(id=>`<button class="vote ${my===id?'sel':''}" data-vote="${esc(id)}"><span>${esc(nameOf(id))}</span><span>${my===id?'twój głos':''}</span></button>`).join('')}</div>
-    <p class="mut" style="margin:0">Możesz zmienić głos, dopóki gospodarz nie pokaże wyników.</p>`:'<p class="mut">Obserwujesz tę rundę.</p>'}
+    <p class="mut" style="margin:0">Wyniki pokażą się same, gdy wszyscy zagłosują. Do tego czasu możesz zmienić głos.</p>`:'<p class="mut">Obserwujesz tę rundę.</p>'}
     <p class="lab" style="margin:0">Zagłosowało: ${done} z ${voters.length}</p>
     <ul class="pl">${voters.map(p=>`<li><span class="n">${esc(p.name)}</span>${p.voted?'<span class="tag">✓ głos</span>':'<span class="mut">myśli…</span>'}</li>`).join('')}</ul>
-    ${isHost()?`<button class="pri" id="reveal">${done<voters.length?'Pokaż wyniki mimo braku głosów':'Pokaż wyniki'}</button>`:''}
-  </section>`;
+    ${isHost()?`<button id="reveal">Pokaż wyniki bez czekania na wszystkich</button>`:''}
+  </section>
+  <section class="box"><h2 style="font-size:22px">Skojarzenia</h2>${vPlayers(true)}</section>`;
 }
 function vReveal(){
   const res=V.result||{},t=res.tally||{},max=Math.max(1,...Object.values(t)),imp=res.imp||[];
@@ -353,16 +366,17 @@ document.addEventListener('click',async e=>{
   else if(b.id==='start'||b.id==='again')startRound();
   else if(b.id==='tolobby'){S.status='lobby';commit()}
   else if(b.id==='tovote'){S.status='vote';commit()}
+  else if(b.id==='skip'&&isHost()){S.turn=(S.turn||0)+1;commit()}
   else if(b.id==='reveal')showResults();
   else if(b.id==='guessed')impGuessed();
   else if(b.id==='card'){revealed=!revealed;render()}
   else if(b.id==='send')sendClue();
-  else if(b.dataset.vote){if(isHost()){const p=P(myId);if(S.status==='vote'&&S.inGame.includes(myId)){p.vote=b.dataset.vote;p.voteR=S.round;commit()}}else send({t:'vote',target:b.dataset.vote})}
+  else if(b.dataset.vote){if(isHost())setVote(myId,b.dataset.vote);else send({t:'vote',target:b.dataset.vote})}
   else if(b.dataset.kick&&isHost()){const id=b.dataset.kick;pub(base+'/p/'+id,{t:'kicked'});pub(base+'/p/'+id,null,true);S.players=S.players.filter(p=>p.id!==id);commit()}
 });
 function sendClue(){
   const el=$('#cl'),v=el.value.trim().slice(0,40);if(!v)return;el.value='';
-  if(isHost()){const p=P(myId);p.clues=p.cluesR===S.round?[...(p.clues||[]),v].slice(-5):[v];p.cluesR=S.round;commit()}else send({t:'clue',text:v});
+  if(isHost())addClue(myId,v);else send({t:'clue',text:v});
 }
 document.addEventListener('change',e=>{
   if(!isHost()||!S)return;const s=S.settings;
