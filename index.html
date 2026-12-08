@@ -23,7 +23,8 @@ button{cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--
 button.pri{background:var(--red);border-color:var(--red);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-input,select,textarea{width:100%;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--pap);padding:8px 12px}
+input,select,textarea{width:100%;min-height:44px;border-radius:12px;border:2px solid var(--mut);background:light-dark(#fff,#2b2420);padding:8px 12px}
+input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -50,7 +51,27 @@ input,select,textarea{width:100%;min-height:44px;border-radius:12px;border:2px s
 .card.on.imp{background:var(--red);color:#fff;border-color:var(--red);box-shadow:8px 8px 0 var(--ink)}
 .card .big{font-size:clamp(34px,9vw,52px);overflow-wrap:anywhere}
 .card small{display:block;font-size:15px;margin-top:10px;opacity:.85}
-.clue{font-size:15px;color:var(--mut);overflow-wrap:anywhere}
+.clue{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font-size:16px;font-weight:700;color:var(--ink);background:var(--pap);border:2px solid var(--red);border-radius:10px;padding:2px 10px;overflow-wrap:anywhere}
+.vote .chip{font-size:15px}.vote.sel .chip{background:#fff;color:#1b1613;border-color:#fff}
+.card.closed{min-height:76px;padding:14px;box-shadow:4px 4px 0 var(--red)}
+.card.closed .big{font-size:22px}.card.closed small{margin-top:4px;font-size:14px}
+.turn{border-color:var(--red);box-shadow:6px 6px 0 var(--red)}
+.turn input{font-size:20px;font-weight:700;border-color:var(--ink);min-height:52px}
+.vote{align-items:center;text-align:left;padding:10px 14px}.vote .vn{display:grid;gap:2px;flex:1}
+.vote:disabled{opacity:1;cursor:default;border-style:dashed}
+@media(max-width:600px){
+.top{padding:10px 12px}.logo{font-size:18px}
+.wrap{padding:12px 12px 40px;gap:12px}
+.box{padding:14px;gap:10px;border-radius:14px;box-shadow:4px 4px 0 var(--ink)}
+.box h1{font-size:26px!important}.box h2{font-size:20px!important}
+.card{min-height:170px;padding:16px;border-radius:18px;box-shadow:5px 5px 0 var(--red)}
+.card .big{font-size:30px}.card small{font-size:14px;margin-top:6px}
+.code{font-size:44px}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tile{min-height:84px;padding:10px 6px}
+.pl li{padding:8px 10px}
+}
 .vote{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px}
 .vote.sel{background:var(--red);border-color:var(--red);color:#fff}
 .bar{height:10px;border-radius:99px;background:var(--red);min-width:4px}
@@ -392,7 +413,7 @@ function vPlayers(showClues){
   return `<ul class="pl">${list.map((p,i)=>`<li${showClues&&p.id===V.turn?' style="border-color:var(--red)"':''}>
     ${showClues?`<span class="tag">${i+1}</span>`:''}
     <span class="n">${esc(p.name)}${p.id===V.me?' <span class="mut">(ty)</span>':''}
-      ${showClues&&p.clues?.length?`<div class="clue">${p.clues.map(esc).join(' · ')}</div>`:''}</span>
+      ${showClues&&p.clues?.length?`<div class="clue">${p.clues.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`:''}</span>
     ${showClues&&p.id===V.turn?'<span class="tag r">teraz</span>':''}
     ${V.hostId===p.id&&!(showClues&&p.id===V.turn)?'<span class="tag r">gospodarz</span>':''}
     ${!p.gone&&!p.on?'<span class="tag">offline</span>':''}
@@ -428,7 +449,7 @@ function vLobby(){
 function myCard(){
   const k=V.card;
   if(!k.inGame)return `<div class="card on"><div><div class="big" style="font-size:28px">Dołączyłeś w trakcie</div><small>Zagrasz od następnej rundy</small></div></div>`;
-  if(!revealed)return `<button class="card" id="card"><div><div class="big">Dotknij, by odkryć</div><small>Upewnij się, że nikt nie patrzy na ekran</small></div></button>`;
+  if(!revealed)return `<button class="card closed" id="card"><div><div class="big">Pokaż moją kartę</div><small>Upewnij się, że nikt nie patrzy na ekran</small></div></button>`;
   if(k.num)return `<button class="card on ${k.imp?'imp':''}" id="card"><div>${k.imp
     ?`<div class="big">Jesteś impostorem</div><small>Nie znasz pytania. Wpisz liczbę z przedziału:</small><div class="big" style="margin-top:8px">${esc(k.r)}</div>`
     :`<small style="margin:0 0 6px">Pytanie</small><div class="big" style="font-size:clamp(24px,6vw,34px)">${esc(k.q)}</div>`
@@ -449,36 +470,35 @@ function decBox(){
   </section>`;
 }
 function vPlay(){
-  const inG=V.inGame.includes(V.me),mine=V.turn===V.me,who=esc(nameOf(V.turn));
+  const inG=V.inGame.includes(V.me),mine=V.turn===V.me&&!V.deciding,who=esc(nameOf(V.turn));
   return `<section style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><span class="lab" style="flex:0 1 auto">Runda ${V.round} · kółko ${V.circle}</span><span style="flex:0 1 auto;font-weight:700;color:${mine?'var(--red)':'inherit'}">${V.deciding?'Co dalej?':mine?'Twoja kolej!':'Teraz: '+who}</span></div>${myCard()}</section>
+  ${inG&&mine?`<section class="box turn"><h2 style="font-size:22px">Twoja kolej!</h2>${V.card&&V.card.imp
+    ?`<input id="cl" maxlength="40" placeholder="Skojarzenie albo strzał" autocomplete="off" enterkeyhint="send">
+    <div class="row"><button class="pri" id="send">Wyślij skojarzenie</button><button id="guess">Zgaduję hasło</button></div>
+    <p class="mut" style="margin:0">Jako impostor możesz zgadnąć hasło. Trafisz – koniec rundy, +2 pkt. Pudło – wygrywa drużyna.</p>`
+    :`<div class="row" style="flex-wrap:nowrap"><input id="cl" maxlength="40" placeholder="Twoje skojarzenie" autocomplete="off" enterkeyhint="send"><button class="pri" id="send" style="flex:0 0 auto">Wyślij</button></div>`}</section>`:''}
   ${V.deciding?decBox():''}
   <section class="box"><h2 style="font-size:22px">Skojarzenia po kolei</h2>
     ${vPlayers(true)}
-    ${V.deciding?'':inG?(mine?(V.card&&V.card.imp?`<input id="cl" maxlength="40" placeholder="Skojarzenie albo strzał, jakie to hasło" autocomplete="off">
-    <div class="row"><button class="pri" id="send">Wyślij skojarzenie</button><button id="guess">Zgaduję hasło</button></div>
-    <p class="mut" style="margin:0">Jako impostor możesz w swojej turze zgadnąć hasło. Trafisz – koniec rundy bez głosowania, +2 pkt. Pudło – wygrywa drużyna.</p>`
-    :`<div class="row"><input id="cl" maxlength="40" placeholder="Twoje skojarzenie" autocomplete="off"><button class="pri" id="send" style="flex:0 0 auto">Wyślij</button></div>`):`<p style="margin:0">Czekaj na swoją kolej – teraz odpowiada <b>${who}</b>.</p>`):''}
-    <p class="mut" style="margin:0">Bez limitu czasu. Po każdym kółku wszyscy decydują: kolejne kółko czy głosowanie.</p>
+    <p class="mut" style="margin:0">Bez limitu czasu. Po każdym kółku wybieracie: kolejne kółko czy głosowanie.</p>
     ${isHost()&&!V.deciding?`<div class="row"><button id="skip">Pomiń: ${who}</button><button class="pri" id="tovote">Przejdź do głosowania</button></div>`:''}
   </section>`;
 }
 function vVote(){
-  const voters=V.players.filter(p=>V.inGame.includes(p.id)),done=voters.filter(p=>p.voted).length,my=V.myVote;
-  return `<section style="display:grid;gap:10px">${myCard()}</section>
-  <section class="box"><h1 style="font-size:clamp(28px,7vw,40px)">${V.card&&V.card.uc?'Kto ma inne hasło?':'Kto jest impostorem?'}</h1>
-    ${V.inGame.includes(V.me)?`<div style="display:grid;gap:8px">${V.inGame.filter(id=>id!==V.me).map(id=>`<button class="vote ${my===id?'sel':''}" data-vote="${esc(id)}"><span>${esc(nameOf(id))}</span><span>${my===id?'twój głos':''}</span></button>`).join('')}</div>
-    <p class="mut" style="margin:0">Wyniki pokażą się same, gdy wszyscy zagłosują. Do tego czasu możesz zmienić głos.</p>`:'<p class="mut">Obserwujesz tę rundę.</p>'}
-    <p class="lab" style="margin:0">Zagłosowało: ${done} z ${voters.length}</p>
-    <ul class="pl">${voters.map(p=>`<li><span class="n">${esc(p.name)}</span>${p.voted?'<span class="tag">✓ głos</span>':'<span class="mut">myśli…</span>'}</li>`).join('')}</ul>
+  const voters=V.players.filter(p=>V.inGame.includes(p.id)),done=voters.filter(p=>p.voted).length,my=V.myVote,inG=V.inGame.includes(V.me);
+  const list=(V.order.length?V.order:V.inGame).map(id=>voters.find(p=>p.id===id)).filter(Boolean);
+  return `<section class="box"><h1 style="font-size:clamp(28px,7vw,40px)">${V.card&&V.card.uc?'Kto ma inne hasło?':'Kto jest impostorem?'}</h1>
+    <div style="display:grid;gap:8px">${list.map(p=>{const self=p.id===V.me;return `<button class="vote ${my===p.id?'sel':''}" ${self||!inG?'disabled':''} data-vote="${esc(p.id)}"><span class="vn"><span>${esc(p.name)}${self?' (ty)':''}</span>${p.clues?.length?`<span class="clue" style="margin:0">${p.clues.map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</span>`:''}</span><span style="flex:0 0 auto;font-size:14px">${my===p.id?'twój głos':p.voted?'✓':''}</span></button>`}).join('')}</div>
+    <p class="lab" style="margin:0">Zagłosowało: ${done} z ${voters.length} <span class="mut" style="font-weight:400">· wyniki pokażą się same</span></p>
     ${isHost()?`<button id="reveal">Pokaż wyniki bez czekania na wszystkich</button>`:''}
   </section>
-  <section class="box"><h2 style="font-size:22px">Skojarzenia</h2>${vPlayers(true)}</section>`;
+  <section style="display:grid;gap:10px">${myCard()}</section>`;
 }
 function vNumPlay(){
   const inG=V.inGame.includes(V.me),vs=V.players.filter(p=>V.inGame.includes(p.id)),done=vs.filter(p=>p.answered).length;
   return `<section style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><span class="lab" style="flex:0 1 auto">Runda ${V.round} · tryb Liczby</span><span class="mut" style="flex:0 1 auto">Odpowiedziało ${done} z ${vs.length}</span></div>${myCard()}</section>
-  <section class="box"><h2 style="font-size:22px">Twoja odpowiedź</h2>
-    ${inG?`<div class="row"><input id="na" inputmode="decimal" maxlength="10" placeholder="Wpisz liczbę" autocomplete="off" style="font-size:22px;font-weight:700"><button class="pri" id="sendna" style="flex:0 0 auto">${V.myAns!==''?'Zmień':'Zapisz'}</button></div>
+  <section class="box ${V.myAns===''&&inG?'turn':''}"><h2 style="font-size:22px">Twoja odpowiedź</h2>
+    ${inG?`<div class="row" style="flex-wrap:nowrap"><input id="na" inputmode="decimal" maxlength="10" placeholder="Wpisz liczbę" autocomplete="off" enterkeyhint="done" style="font-size:24px;font-weight:700;min-height:52px;border-color:var(--ink)"><button class="pri" id="sendna" style="flex:0 0 auto">${V.myAns!==''?'Zmień':'Zapisz'}</button></div>
     ${V.myAns!==''?`<p style="margin:0">Twoja odpowiedź: <b>${esc(V.myAns)}</b> – możesz ją zmienić, dopóki wszyscy nie odpowiedzą.</p>`:'<p class="mut" style="margin:0">Odpowiedzi zobaczycie dopiero, gdy wpiszą je wszyscy. Bez limitu czasu.</p>'}`:'<p class="mut" style="margin:0">Obserwujesz tę rundę.</p>'}
     <ul class="pl">${vs.map(p=>`<li><span class="n">${esc(p.name)}${p.id===V.me?' <span class="mut">(ty)</span>':''}</span>${p.answered?'<span class="tag">✓ gotowe</span>':'<span class="mut">myśli…</span>'}</li>`).join('')}</ul>
     ${isHost()?`<button id="tovote">Pokaż odpowiedzi bez czekania na wszystkich</button>`:''}
@@ -486,11 +506,10 @@ function vNumPlay(){
 }
 function vNumVote(){
   const vs=V.players.filter(p=>V.inGame.includes(p.id)),done=vs.filter(p=>p.voted).length,my=V.myVote,inG=V.inGame.includes(V.me);
-  return `<section class="box"><span class="mut">Pytanie brzmiało</span><h1 style="font-size:clamp(24px,6vw,34px)">${esc(V.q)}</h1>
-    <p style="margin:0">Kto zmyślał? ${inG?'Kliknij kafelek gracza, który twoim zdaniem jest impostorem.':''}</p>
+  return `<section class="box"><span class="mut">Pytanie brzmiało</span><h1 style="font-size:clamp(22px,6vw,32px)">${esc(V.q)}</h1>
+    <p style="margin:0;font-weight:700">Kto zmyślał? ${inG?'Kliknij kafelek.':''}</p>
     <div class="tiles">${vs.map(p=>{const self=p.id===V.me;return `<button class="tile ${my===p.id?'sel':''}" ${self||!inG?'disabled':''} data-vote="${esc(p.id)}"><span class="tn">${esc(p.ans??'—')}</span><span>${esc(p.name)}${self?' (ty)':''}</span>${p.voted?'<small>✓ zagłosował</small>':'<small>&nbsp;</small>'}</button>`}).join('')}</div>
-    <p class="lab" style="margin:0">Zagłosowało: ${done} z ${vs.length}</p>
-    <p class="mut" style="margin:0">Wyniki pokażą się same, gdy zagłosują wszyscy. Do tego czasu możesz zmienić głos.</p>
+    <p class="lab" style="margin:0">Zagłosowało: ${done} z ${vs.length} <span class="mut" style="font-weight:400">· wyniki pokażą się same</span></p>
     ${isHost()?`<button id="reveal">Pokaż wyniki bez czekania na wszystkich</button>`:''}
   </section>
   <section style="display:grid;gap:10px">${myCard()}</section>`;
