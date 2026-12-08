@@ -64,7 +64,7 @@ input,select,textarea{width:100%;min-height:44px;border-radius:12px;border:2px s
 <header class="top"><div class="logo">IMPO<b>S</b>TOR</div><div id="topr" class="mut"></div></header>
 <main class="wrap" id="app"><div class="box"><p class="mut" style="margin:0">Wczytywanie gry…</p></div></main>
 <div class="toast" id="toast" role="status"></div>
-<script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -81,12 +81,12 @@ const WORDS={
 'Okazje':['Wigilia','wesele','urodziny','sylwester','Halloween','matura','Wielkanoc','koncert','Walentynki','rozmowa o pracę','wakacje','festiwal','przeprowadzka','randka','piknik','kemping','sesja egzaminacyjna','karaoke','pierwszy dzień w pracy','mecz']
 };
 const CATS=['Losowa',...Object.keys(WORDS),'Własne hasła'];
-const PFX='impostor-pl-gra-';
+const PFX='impostor-pl-gra-v2/';
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('')};
 let myId=LS.get('imp_pid');if(!myId){myId='p'+Math.random().toString(36).slice(2,12);LS.set('imp_pid',myId)}
 
-let peer=null,role=null,code=null,S=null,V=null,conns=new Map(),hostConn=null,revealed=false,seenRound=-1,joinedOk=false,retryT=null,status='';
+let role=null,code=null,S=null,V=null,revealed=false,seenRound=-1,joinedOk=false,status='';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3500)};
 const nameOf=id=>V?.players.find(p=>p.id===id)?.name||'Ktoś';
 const isHost=()=>role==='host';
@@ -105,23 +105,23 @@ function viewFor(id){
     result:S.status==='reveal'?{...S.result,w:S.w,c:S.c,imp:S.imp}:null};
 }
 function commit(){
-  S.touched=Date.now();LS.set('imp_host',JSON.stringify(S));
-  for(const [pid,cn] of conns)if(cn.open)try{cn.send({t:'state',s:viewFor(pid)})}catch(e){}
+  S.touched=Date.now();
+  S.seq=(S.seq||0)+1;LS.set('imp_host',JSON.stringify(S));
+  S.players.forEach(p=>{if(p.id!==myId)pub(base+'/p/'+p.id,{t:'state',seq:S.seq,s:viewFor(p.id)},true)});
   V=viewFor(myId);render();
 }
-function onHostMsg(cn,d){
+function onHostMsg(d){
   if(!d||typeof d!=='object')return;
   if(d.t==='hello'){
-    const id=String(d.id||'').slice(0,20),name=String(d.name||'').trim().slice(0,20)||'Gracz';if(!id||id===myId)return;
-    const old=conns.get(id);if(old&&old!==cn)try{old.close()}catch(e){}
-    conns.set(id,cn);cn.pid=id;
-    const p=P(id);if(p){p.name=name;p.on=true}else{if(S.players.length>=16){cn.send({t:'err',m:'Pokój jest pełny.'});return}S.players.push({id,name,score:0,on:true})}
+    const id=String(d.from||'').slice(0,20),name=String(d.name||'').trim().slice(0,20)||'Gracz';if(!id||id===myId)return;
+    const p=P(id);if(p){p.name=name;p.on=true;p.seen=Date.now()}else{if(S.players.length>=16)return;S.players.push({id,name,score:0,on:true,seen:Date.now()})}
     commit();return;
   }
-  const id=cn.pid,p=id&&P(id);if(!p)return;
+  const id=String(d.from),p=P(id);if(!p)return;p.seen=Date.now();
+  if(d.t==='ping'){if(!p.on){p.on=true;commit()}return}
   if(d.t==='clue'&&S.status==='play'&&S.inGame.includes(id)){const v=String(d.text||'').trim().slice(0,40);if(!v)return;p.clues=p.cluesR===S.round?[...(p.clues||[]),v].slice(-5):[v];p.cluesR=S.round;commit()}
   else if(d.t==='vote'&&S.status==='vote'&&S.inGame.includes(id)&&S.inGame.includes(d.target)&&d.target!==id){p.vote=d.target;p.voteR=S.round;commit()}
-  else if(d.t==='bye'){S.players=S.players.filter(x=>x.id!==id);conns.delete(id);commit()}
+  else if(d.t==='bye'){S.players=S.players.filter(x=>x.id!==id);pub(base+'/p/'+id,null,true);commit()}
 }
 function startRound(){
   const s=S.settings,ids=S.players.filter(p=>p.id===myId||p.on).map(p=>p.id);
@@ -145,60 +145,86 @@ function showResults(){
 }
 function impGuessed(){S.imp.forEach(id=>{const p=P(id);if(p)p.score=(p.score||0)+2});S.result={...S.result,guessed:true};commit()}
 
-/* ================= SIEĆ ================= */
-function hostRoom(c,name,restore,tries=0){
-  peer&&peer.destroy();status='Zakładanie pokoju…';render();
-  peer=new Peer(PFX+c,{debug:0});
-  peer.on('open',()=>{role='host';code=c;status='';S=restore||newState(c,name);const me=P(myId);if(me)me.name=name;LS.set('imp_join',null);commit()});
-  peer.on('connection',cn=>{
-    cn.on('data',d=>onHostMsg(cn,d));
-    cn.on('close',()=>{if(cn.pid&&conns.get(cn.pid)===cn){conns.delete(cn.pid);const p=P(cn.pid);if(p){p.on=false;commit()}}});
-  });
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  peer.on('error',e=>{
-    if(e.type==='unavailable-id'){
-      if(restore&&tries<6){status='Odzyskiwanie pokoju '+c+'…';render();setTimeout(()=>hostRoom(c,name,restore,tries+1),2500)}
-      else if(!restore)hostRoom(newCode(),name);
-      else{toast('Nie udało się odzyskać pokoju – załóż nowy.');LS.set('imp_host',null);reset()}
-    }else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){status='Problem z siecią – ponawiam…';render()}
-    else console.warn(e);
+/* ================= SIEĆ (publiczne serwery MQTT przez WebSocket) ================= */
+const BROKERS=(()=>{try{const b=new URLSearchParams(location.search).get('broker');if(b)return [b]}catch(e){}return ['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']})();
+let mq=[],subs=new Set(),onMsg=null,seen=new Set(),timers=[],base='',lastSeq=0,hostSeen=0,metaOk=false;
+function netStart(){
+  if(mq.length||typeof mqtt==='undefined')return;
+  mq=BROKERS.map(u=>{
+    const c=mqtt.connect(u,{clientId:'imp_'+Math.random().toString(16).slice(2,14),reconnectPeriod:3000,connectTimeout:8000,clean:true,keepalive:30});
+    c.on('connect',()=>{subs.forEach(t=>c.subscribe(t,{qos:1}));if(role==='client')send({t:'hello',name:myName});netUi()});
+    c.on('message',(t,p)=>handle(t,p));c.on('close',netUi);c.on('error',()=>{});
+    return c;
   });
 }
-function joinRoom(c,name){
-  peer&&peer.destroy();role='client';code=c;joinedOk=false;status='Łączenie z pokojem '+c+'…';render();
-  peer=new Peer({debug:0});
-  const connect=()=>{
-    clearTimeout(retryT);if(role!=='client')return;
-    hostConn=peer.connect(PFX+c,{reliable:true});const hc=hostConn;
-    const giveUp=setTimeout(()=>{if(!hc.open&&role==='client'){if(!joinedOk){toast('Nie udało się połączyć z pokojem '+c+'.');reset()}else retry()}},15000);
-    hc.on('open',()=>{clearTimeout(giveUp);hc.send({t:'hello',id:myId,name})});
-    hc.on('data',d=>{
-      if(d?.t==='state'){V=d.s;joinedOk=true;status='';LS.set('imp_join',JSON.stringify({c,name}));render()}
-      else if(d?.t==='kicked'){toast('Gospodarz usunął cię z pokoju.');reset()}
-      else if(d?.t==='end'){toast('Gospodarz zakończył grę.');reset()}
-      else if(d?.t==='err'){toast(d.m||'Błąd');reset()}
-    });
-    hc.on('close',()=>{clearTimeout(giveUp);if(role==='client'&&hostConn===hc)retry()});
+const online=()=>mq.some(c=>c.connected);
+let wasOnline=null;function netUi(){const o=online();if(o!==wasOnline){wasOnline=o;render()}}
+function sub(t){subs.add(t);mq.forEach(c=>c.connected&&c.subscribe(t,{qos:1}))}
+function unsubAll(){mq.forEach(c=>subs.forEach(t=>{try{c.unsubscribe(t)}catch(e){}}));subs.clear()}
+function pub(t,o,retain=false){const s=o==null?'':JSON.stringify({...o,m:Math.random().toString(36).slice(2,12)});mq.forEach(c=>{if(c.connected)c.publish(t,s,{qos:1,retain})})}
+function handle(t,p){
+  const s=p.toString();if(!s){onMsg&&onMsg(t,null);return}
+  let d;try{d=JSON.parse(s)}catch(e){return}
+  if(d.m){if(seen.has(d.m))return;seen.add(d.m);if(seen.size>600)seen=new Set([...seen].slice(-300))}
+  onMsg&&onMsg(t,d);
+}
+const waitOnline=(ms=10000)=>new Promise(r=>{const t0=Date.now(),i=setInterval(()=>{if(online()||Date.now()-t0>ms){clearInterval(i);r(online())}},200)});
+const every=(f,ms)=>timers.push(setInterval(f,ms));
+let myName='';
+
+async function roomAlive(c){
+  return new Promise(r=>{const t=PFX+c+'/meta';let alive=false;const prev=onMsg;
+    onMsg=(tp,d)=>{if(tp===t&&d&&d.alive&&Date.now()-(d.ts||0)<60000)alive=true};sub(t);
+    setTimeout(()=>{subs.delete(t);mq.forEach(x=>{try{x.unsubscribe(t)}catch(e){}});onMsg=prev;r(alive)},2500)});
+}
+async function hostRoom(c,name,restore){
+  netStart();myName=name;role='host';status='Łączenie z serwerem gry…';render();
+  if(!await waitOnline()){status='Nie mogę połączyć się z serwerem gry. Sprawdź internet – ponawiam w tle…';render();await waitOnline(60000)}
+  if(role!=='host')return;
+  if(!restore){let tries=0;while(await roomAlive(c)&&tries++<5)c=newCode()}
+  code=c;base=PFX+c;status='';
+  S=restore||newState(c,name);const me=P(myId);if(me)me.name=name;
+  S.players.forEach(p=>{if(p.id!==myId)p.seen=p.seen||0});
+  LS.set('imp_join',null);
+  onMsg=(t,d)=>{if(t===base+'/h'&&d&&d.from)onHostMsg(d)};
+  sub(base+'/h');
+  const beat=()=>pub(base+'/meta',{alive:1,ts:Date.now()},true);beat();
+  every(()=>{beat();let ch=false;const now=Date.now();S.players.forEach(p=>{if(p.id!==myId&&p.on&&now-(p.seen||0)>25000){p.on=false;ch=true}});if(ch)commit()},8000);
+  commit();
+}
+async function joinRoom(c,name){
+  netStart();myName=name;role='client';code=c;base=PFX+c;joinedOk=false;lastSeq=0;metaOk=false;hostSeen=0;V=null;
+  status='Łączenie z pokojem '+c+'…';render();
+  onMsg=(t,d)=>{
+    if(t===base+'/meta'){if(d&&d.alive&&Date.now()-(d.ts||0)<60000){metaOk=true;hostSeen=Date.now()}else if(d===null&&joinedOk){toast('Gospodarz zakończył grę.');reset()}}
+    else if(t===base+'/p/'+myId&&d){
+      if(d.t==='state'){if(d.seq<lastSeq&&lastSeq-d.seq<1e6)return;lastSeq=d.seq;V=d.s;joinedOk=true;hostSeen=Date.now();if(status)status='';LS.set('imp_join',JSON.stringify({c,name}));render()}
+      else if(d.t==='kicked'){toast('Gospodarz usunął cię z pokoju.');reset()}
+      else if(d.t==='end'){toast('Gospodarz zakończył grę.');reset()}
+    }
   };
-  const retry=()=>{status='Utracono połączenie z gospodarzem – łączę ponownie…';render();clearTimeout(retryT);retryT=setTimeout(connect,3000)};
-  peer.on('open',connect);
-  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
-  peer.on('error',e=>{
-    if(e.type==='peer-unavailable'){if(!joinedOk){toast('Nie ma pokoju '+c+' (albo gospodarz zamknął stronę).');reset()}else retry()}
-    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){status='Problem z siecią – ponawiam…';render()}
-    else console.warn(e);
-  });
+  sub(base+'/meta');sub(base+'/p/'+myId);
+  if(!await waitOnline()){status='Nie mogę połączyć się z serwerem gry. Sprawdź internet – ponawiam w tle…';render()}
+  send({t:'hello',name});
+  const t0=Date.now();
+  every(()=>{
+    if(role!=='client')return;
+    send(joinedOk?{t:'ping'}:{t:'hello',name});
+    const now=Date.now();
+    if(!joinedOk&&now-t0>15000){if(!metaOk){toast('Nie ma pokoju '+c+' albo gospodarz zamknął stronę.');reset();return}status='Pokój istnieje – czekam na odpowiedź gospodarza…';render()}
+    else if(joinedOk){const off=now-hostSeen>30000,msg='Gospodarz jest offline – czekam, aż wróci…';if(off&&status!==msg){status=msg;render()}else if(!off&&status===msg){status='';render()}}
+  },5000);
 }
 function reset(){
-  const r=role;role=null;code=null;V=null;S=null;status='';clearTimeout(retryT);
-  if(r==='client')LS.set('imp_join',null);
-  try{peer&&peer.destroy()}catch(e){}peer=null;conns=new Map();hostConn=null;render();
+  const r=role;role=null;code=null;V=null;S=null;status='';
+  timers.forEach(clearInterval);timers=[];unsubAll();onMsg=null;
+  if(r==='client')LS.set('imp_join',null);render();
 }
 function leave(){
-  if(role==='host'){for(const cn of conns.values())try{cn.send({t:'end'})}catch(e){}LS.set('imp_host',null);setTimeout(reset,300)}
-  else{try{hostConn&&hostConn.open&&hostConn.send({t:'bye'})}catch(e){}LS.set('imp_join',null);setTimeout(reset,300)}
+  if(role==='host'){S.players.forEach(p=>{if(p.id!==myId){pub(base+'/p/'+p.id,{t:'end'});pub(base+'/p/'+p.id,null,true)}});pub(base+'/meta',null,true);LS.set('imp_host',null);setTimeout(reset,400)}
+  else{send({t:'bye'});LS.set('imp_join',null);setTimeout(reset,400)}
 }
-const send=o=>{if(isHost())return;if(hostConn&&hostConn.open)hostConn.send(o);else toast('Brak połączenia z gospodarzem.')};
+const send=o=>{if(role!=='client'||!base)return;if(!online()){toast('Brak połączenia z serwerem gry.');return}pub(base+'/h',{...o,from:myId})};
 
 /* ================= WIDOKI ================= */
 function vHome(){
@@ -308,7 +334,7 @@ function render(){
   if(!V){app.innerHTML=vHome();$('#topr').innerHTML=role?`<button class="x" id="leave">Anuluj</button>`:''}
   else{
     if(V.round!==seenRound){seenRound=V.round;revealed=false}
-    app.innerHTML=(status?`<div class="box"><p style="margin:0">${esc(status)}</p></div>`:'')+(({lobby:vLobby,play:vPlay,vote:vVote,reveal:vReveal}[V.status]||vLobby)());
+    app.innerHTML=(wasOnline===false&&!status?`<div class="box"><p style="margin:0">Brak połączenia z serwerem gry – łączę ponownie…</p></div>`:'')+(status?`<div class="box"><p style="margin:0">${esc(status)}</p></div>`:'')+(({lobby:vLobby,play:vPlay,vote:vVote,reveal:vReveal}[V.status]||vLobby)());
     $('#topr').innerHTML=`Pokój <b>${esc(code)}</b> · <button class="x" id="leave">${isHost()?'Zakończ grę':'Wyjdź'}</button>`;
   }
   if(keep){const el=document.getElementById(keep.id);if(el&&!el.disabled){if(el.tagName!=='SELECT'&&el.type!=='checkbox'&&keep.v!=null)el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
@@ -317,7 +343,7 @@ function render(){
 /* ================= ZDARZENIA ================= */
 const urlCode=()=>{const h=location.hash.replace('#','').toUpperCase();return /^[A-Z]{4}$/.test(h)?h:''};
 const nick=()=>{const v=($('#nm')?.value||'').trim().slice(0,20);if(!v){toast('Wpisz pseudonim.');$('#nm')?.focus();return null}LS.set('imp_name',v);return v};
-const peerOk=()=>{if(typeof Peer==='undefined'){toast('Nie udało się wczytać biblioteki sieciowej. Odśwież stronę.');return false}return true};
+const peerOk=()=>{if(typeof mqtt==='undefined'){toast('Nie udało się wczytać biblioteki sieciowej. Odśwież stronę.');return false}return true};
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.id==='create'){const n=nick();if(n&&peerOk())hostRoom(newCode(),n)}
@@ -332,7 +358,7 @@ document.addEventListener('click',async e=>{
   else if(b.id==='card'){revealed=!revealed;render()}
   else if(b.id==='send')sendClue();
   else if(b.dataset.vote){if(isHost()){const p=P(myId);if(S.status==='vote'&&S.inGame.includes(myId)){p.vote=b.dataset.vote;p.voteR=S.round;commit()}}else send({t:'vote',target:b.dataset.vote})}
-  else if(b.dataset.kick&&isHost()){const id=b.dataset.kick,cn=conns.get(id);if(cn){try{cn.send({t:'kicked'})}catch(err){}conns.delete(id);setTimeout(()=>{try{cn.close()}catch(err){}},300)}S.players=S.players.filter(p=>p.id!==id);commit()}
+  else if(b.dataset.kick&&isHost()){const id=b.dataset.kick;pub(base+'/p/'+id,{t:'kicked'});pub(base+'/p/'+id,null,true);S.players=S.players.filter(p=>p.id!==id);commit()}
 });
 function sendClue(){
   const el=$('#cl'),v=el.value.trim().slice(0,40);if(!v)return;el.value='';
@@ -344,17 +370,17 @@ document.addEventListener('change',e=>{
   commit();
 });
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='cl'){e.preventDefault();sendClue()}else if(e.target.id==='jc')$('#join').click();else if(e.target.id==='nm')(urlCode()?$('#join'):$('#create')).click()});
-window.addEventListener('beforeunload',e=>{if(isHost()&&conns.size){e.preventDefault();e.returnValue=''}});
+window.addEventListener('beforeunload',e=>{if(isHost()&&S&&S.players.length>1){e.preventDefault();e.returnValue=''}});
 
 /* ================= START ================= */
 render();
-if(typeof Peer!=='undefined'){
+if(typeof mqtt!=='undefined'){
   let h=null,j=null;try{h=JSON.parse(LS.get('imp_host')||'null');j=JSON.parse(LS.get('imp_join')||'null')}catch(e){}
   const nm=LS.get('imp_name');
-  if(h&&nm&&Date.now()-(h.touched||0)<6*36e5&&(!urlCode()||urlCode()===h.code)){h.players.forEach(p=>{if(p.id!==myId)p.on=false});hostRoom(h.code,nm,h)}
+  if(h&&nm&&Date.now()-(h.touched||0)<6*36e5&&(!urlCode()||urlCode()===h.code)){hostRoom(h.code,nm,h)}
   else if(j&&nm&&(!urlCode()||urlCode()===j.c))joinRoom(j.c,nm);
   else if(urlCode())setTimeout(()=>$('#nm')?.focus(),50);
-}else{$('#app').insertAdjacentHTML('afterbegin','<div class="box"><p style="margin:0">Nie udało się wczytać biblioteki sieciowej (PeerJS). Sprawdź internet i odśwież stronę.</p></div>')}
+}else{$('#app').insertAdjacentHTML('afterbegin','<div class="box"><p style="margin:0">Nie udało się wczytać biblioteki sieciowej. Sprawdź internet i odśwież stronę.</p></div>')}
 }
 </script>
 </body>
