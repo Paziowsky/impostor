@@ -71,14 +71,25 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const WORDS={
-'Jedzenie':['pizza','sushi','pierogi','bigos','naleśniki','hamburger','kebab','rosół','lody','czekolada','popcorn','jajecznica','spaghetti','sernik','pączek','frytki','kanapka','zupa pomidorowa','gofry','tort'],
-'Zwierzęta':['pies','kot','słoń','żyrafa','pingwin','rekin','krokodyl','koala','sowa','wiewiórka','jeż','delfin','lew','małpa','koń','krowa','papuga','żółw','wąż','kangur'],
-'Miejsca':['plaża','szpital','lotnisko','szkoła','kino','biblioteka','siłownia','zoo','cmentarz','kościół','dworzec','supermarket','więzienie','łódź podwodna','statek kosmiczny','cyrk','basen','stadion','muzeum','restauracja'],
-'Zawody':['lekarz','strażak','policjant','nauczyciel','kucharz','pilot','fryzjer','programista','dentysta','rolnik','aktor','sędzia','listonosz','astronauta','hydraulik','kelner','weterynarz','ogrodnik','mechanik','piosenkarz'],
-'Przedmioty':['parasol','telefon','szczoteczka do zębów','lustro','klucz','poduszka','zegarek','nożyczki','plecak','okulary','świeczka','młotek','pilot do TV','lodówka','rower','gitara','kubek','portfel','latarka','drabina'],
-'Sport i hobby':['piłka nożna','szachy','narty','pływanie','boks','tenis','wędkarstwo','joga','koszykówka','kręgle','łucznictwo','siatkówka','jazda konna','surfing','bilard','rzutki','maraton','łyżwiarstwo','golf','wspinaczka'],
-'Kraje i miasta':['Paryż','Egipt','Japonia','Nowy Jork','Włochy','Brazylia','Australia','Kraków','Grecja','Islandia','Meksyk','Londyn','Chiny','Hawaje','Rzym','Kanada','Indie','Zakopane','Hiszpania','Norwegia'],
-'Okazje':['Wigilia','wesele','urodziny','sylwester','Halloween','matura','Wielkanoc','koncert','Walentynki','rozmowa o pracę','wakacje','festiwal','przeprowadzka','randka','piknik','kemping','sesja egzaminacyjna','karaoke','pierwszy dzień w pracy','mecz']
+'Jedzenie':['pizza','sushi','pierogi','bigos','naleśniki','hamburger','kebab','rosół','lody','czekolada','popcorn','jajecznica','spaghetti','sernik','pączek','frytki','kanapka','zupa pomidorowa','gofry','tort','żurek','gołąbki','schabowy','placki ziemniaczane','zapiekanka','hot dog','tacos','lasagne','risotto','kotlet mielony','barszcz','szarlotka','makaron z serem','krupnik','kiełbasa z grilla','pasztet','kopytka','sałatka jarzynowa','nachos','ramen'],
+'Owoce i warzywa':['jabłko','banan','truskawka','arbuz','cytryna','ananas','winogrono','wiśnia','pomarańcza','gruszka','śliwka','malina','kiwi','mango','kokos','awokado','marchewka','ziemniak','pomidor','ogórek','cebula','czosnek','brokuł','kalafior','papryka','dynia','kukurydza','groszek','sałata','burak','rzodkiewka','bakłażan','cukinia','kapusta','pieczarka'],
+'Napoje':['kawa','herbata','sok pomarańczowy','woda gazowana','lemoniada','kakao','mleko','koktajl','kompot','cola','napój energetyczny','piwo','wino','szampan','grzaniec','smoothie','jogurt pitny','kefir','bubble tea','mrożona kawa','woda z cytryną','oranżada','syrop malinowy','yerba mate','gorąca czekolada'],
+'Zwierzęta':['pies','kot','słoń','żyrafa','pingwin','rekin','krokodyl','koala','sowa','wiewiórka','jeż','delfin','lew','małpa','koń','krowa','papuga','żółw','wąż','kangur','tygrys','niedźwiedź','wilk','lis','zebra','hipopotam','nosorożec','wielbłąd','foka','ośmiornica','pająk','motyl','pszczoła','mrówka','bocian','kura','świnia','owca','chomik','kret','bóbr','wieloryb','flaming','leniwiec','szop pracz'],
+'Miejsca':['plaża','szpital','lotnisko','szkoła','kino','biblioteka','siłownia','zoo','cmentarz','kościół','dworzec','supermarket','więzienie','łódź podwodna','statek kosmiczny','cyrk','basen','stadion','muzeum','restauracja','bank','apteka','poczta','teatr','dyskoteka','las','pustynia','jaskinia','wulkan','zamek','farma','plac zabaw','wesołe miasteczko','stacja benzynowa','salon fryzjerski','komisariat','akwarium','lodowisko','sauna','winda'],
+'Zawody':['lekarz','strażak','policjant','nauczyciel','kucharz','pilot','fryzjer','programista','dentysta','rolnik','aktor','sędzia','listonosz','astronauta','hydraulik','kelner','weterynarz','ogrodnik','mechanik','piosenkarz','pielęgniarka','prawnik','architekt','fotograf','dziennikarz','żołnierz','kierowca autobusu','piekarz','rzeźnik','kasjer','ratownik','detektyw','magik','klaun','youtuber','sprzątacz','elektryk','stolarz','tłumacz','pszczelarz'],
+'Przedmioty':['parasol','telefon','szczoteczka do zębów','lustro','klucz','poduszka','zegarek','nożyczki','plecak','okulary','świeczka','młotek','pilot do TV','lodówka','rower','gitara','kubek','portfel','latarka','drabina','długopis','kalendarz','odkurzacz','pralka','żelazko','suszarka do włosów','widelec','patelnia','czajnik','krzesło','łóżko','dywan','zapalniczka','kłódka','taśma klejąca','śrubokręt','wiadro','koc','budzik','kalkulator'],
+'Dom i meble':['kanapa','szafa','wanna','prysznic','toaleta','kuchenka','zmywarka','biurko','regał','lampa','firanka','kominek','balkon','piwnica','strych','garaż','schody','przedpokój','mikrofalówka','telewizor','fotel','komoda','wieszak','doniczka','wycieraczka','dzwonek do drzwi','kaloryfer','okno dachowe','hamak','basen ogrodowy'],
+'Ubrania':['czapka','szalik','rękawiczki','kurtka','płaszcz','sweter','bluza z kapturem','koszula','krawat','garnitur','sukienka','spódnica','dżinsy','dresy','szorty','skarpetki','piżama','kapcie','trampki','kalosze','szpilki','sandały','kąpielówki','bikini','kapelusz','pasek','muszka','kamizelka','fartuch','sukienka ślubna'],
+'Pojazdy':['samochód','autobus','tramwaj','pociąg','metro','samolot','helikopter','statek','łódka','kajak','motocykl','hulajnoga','deskorolka','rolki','traktor','ciężarówka','karetka','wóz strażacki','radiowóz','taksówka','balon','rakieta','czołg','łódź podwodna','gondola','kolejka górska','skuter','quad','sanki','wózek sklepowy'],
+'Sport i hobby':['piłka nożna','szachy','narty','pływanie','boks','tenis','wędkarstwo','joga','koszykówka','kręgle','łucznictwo','siatkówka','jazda konna','surfing','bilard','rzutki','maraton','łyżwiarstwo','golf','wspinaczka','piłka ręczna','hokej','snowboard','skoki narciarskie','kolarstwo','szermierka','judo','badminton','ping-pong','paintball','nurkowanie','gry planszowe','gry komputerowe','origami','robienie na drutach','gotowanie','ogrodnictwo','fotografia','taniec','karaoke'],
+'Kraje i miasta':['Paryż','Egipt','Japonia','Nowy Jork','Włochy','Brazylia','Australia','Kraków','Grecja','Islandia','Meksyk','Londyn','Chiny','Hawaje','Rzym','Kanada','Indie','Zakopane','Hiszpania','Norwegia','Warszawa','Gdańsk','Wenecja','Berlin','Las Vegas','Dubaj','Szwajcaria','Tajlandia','Rosja','Turcja','Holandia','Irlandia','Argentyna','Alaska','Madagaskar','Antarktyda','Sahara','Himalaje','Mazury','Bałtyk'],
+'Okazje':['Wigilia','wesele','urodziny','sylwester','Halloween','matura','Wielkanoc','koncert','Walentynki','rozmowa o pracę','wakacje','festiwal','przeprowadzka','randka','piknik','kemping','sesja egzaminacyjna','karaoke','pierwszy dzień w pracy','mecz','osiemnastka','wieczór kawalerski','baby shower','pogrzeb','chrzciny','studniówka','Dzień Matki','Mikołajki','Andrzejki','zakończenie roku','grill u znajomych','sylwester w górach','wycieczka szkolna','Black Friday','Tłusty Czwartek'],
+'Fantastyka':['smok','wampir','wilkołak','zombie','czarodziej','czarownica','elf','krasnolud','jednorożec','syrena','duch','kosmita','robot','pirat','ninja','rycerz','księżniczka','król','wróżka','troll','goblin','feniks','mumia','szkielet','superbohater','złoczyńca','dinozaur','yeti','potwór z Loch Ness','golem'],
+'Natura i pogoda':['deszcz','śnieg','burza','tęcza','mgła','grad','tornado','trzęsienie ziemi','powódź','upał','wiatr','błyskawica','zachód słońca','zaćmienie','zorza polarna','góry','rzeka','jezioro','wodospad','ocean','wyspa','plaża','łąka','bagno','lodowiec','gwiazda','księżyc','słońce','kometa','czarna dziura'],
+'Technologia':['smartfon','laptop','internet','Wi-Fi','drukarka','słuchawki','myszka','klawiatura','pendrive','ładowarka','powerbank','smartwatch','dron','konsola','telewizor','kamera','router','aplikacja','hasło','e-mail','selfie','emoji','podcast','sztuczna inteligencja','robot sprzątający','wirtualna rzeczywistość','GPS','bluetooth','kod QR','powiadomienie'],
+'Muzyka':['gitara','perkusja','pianino','skrzypce','trąbka','saksofon','flet','akordeon','harfa','wiolonczela','ukulele','mikrofon','DJ','orkiestra','chór','festiwal muzyczny','opera','rap','rock','disco polo','jazz','muzyka klasyczna','metal','kołysanka','hymn','karaoke','winyl','słuchawki','dyrygent','boysband'],
+'Szkoła i praca':['tablica','kreda','zeszyt','plecak','dzwonek','przerwa','kartkówka','sprawdzian','wywiadówka','dyrektor','stołówka','sala gimnastyczna','świadectwo','ściąga','zadanie domowe','biuro','szef','zebranie','urlop','wypłata','nadgodziny','spotkanie online','ekspres do kawy','drukarka biurowa','rozmowa kwalifikacyjna','praca zdalna','delegacja','premia','open space','piątek'],
+'Ciało i zdrowie':['serce','mózg','oko','ucho','nos','ząb','język','ręka','noga','kolano','łokieć','włosy','paznokieć','szkielet','krew','katar','gorączka','kaszel','zastrzyk','plaster','tabletka','gips','szczepionka','okulary','aparat na zęby','masaż','sen','ziewanie','czkawka','kichanie']
 };
 const CATS=['Losowa',...Object.keys(WORDS),'Własne hasła'];
 const PFX='impostor-pl-gra-v2/';
@@ -332,12 +343,6 @@ function myCard(){
     :`<small style="margin:0 0 6px">Twoje hasło</small><div class="big">${esc(k.w)}</div>${k.c?`<small>${esc(k.c)}</small>`:''}`
   }<small style="opacity:.6">Dotknij, by ukryć</small></div></button>`;
 }
-function guessBox(){
-  if(!V.card||!V.card.inGame||!V.card.imp||V.status!=='play'||V.turn!==V.me)return '';
-  return `<section class="box" style="border-color:var(--red);box-shadow:6px 6px 0 var(--red)"><h2 style="font-size:22px">Znasz hasło?</h2>
-    <p style="margin:0">Twoja tura: zamiast skojarzenia możesz zgadnąć hasło. Trafisz – runda kończy się bez głosowania i dostajesz +2 pkt. Pomyłka – wygrywa drużyna.</p>
-    <div class="row"><input id="gs" maxlength="40" placeholder="Twój strzał" autocomplete="off"><button class="pri" id="guess" style="flex:0 0 auto">Zgaduję</button></div></section>`;
-}
 function decBox(){
   const vs=V.players.filter(p=>V.inGame.includes(p.id)),done=vs.filter(p=>p.dec).length,inG=V.inGame.includes(V.me);
   return `<section class="box" style="border-color:var(--red);box-shadow:6px 6px 0 var(--red)"><h2 style="font-size:24px">Kółko ${V.circle} zakończone. Co dalej?</h2>
@@ -350,11 +355,14 @@ function decBox(){
 }
 function vPlay(){
   const inG=V.inGame.includes(V.me),mine=V.turn===V.me,who=esc(nameOf(V.turn));
-  return `<section style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><span class="lab" style="flex:0 1 auto">Runda ${V.round} · kółko ${V.circle}</span><span style="flex:0 1 auto;font-weight:700;color:${mine?'var(--red)':'inherit'}">${V.deciding?'Co dalej?':mine?'Twoja kolej!':'Teraz: '+who}</span></div>${myCard()}</section>${revealed?guessBox():''}
+  return `<section style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><span class="lab" style="flex:0 1 auto">Runda ${V.round} · kółko ${V.circle}</span><span style="flex:0 1 auto;font-weight:700;color:${mine?'var(--red)':'inherit'}">${V.deciding?'Co dalej?':mine?'Twoja kolej!':'Teraz: '+who}</span></div>${myCard()}</section>
   ${V.deciding?decBox():''}
   <section class="box"><h2 style="font-size:22px">Skojarzenia po kolei</h2>
     ${vPlayers(true)}
-    ${V.deciding?'':inG?(mine?`<div class="row"><input id="cl" maxlength="40" placeholder="Twoje skojarzenie" autocomplete="off"><button class="pri" id="send" style="flex:0 0 auto">Wyślij</button></div>`:`<p style="margin:0">Czekaj na swoją kolej – teraz odpowiada <b>${who}</b>.</p>`):''}
+    ${V.deciding?'':inG?(mine?(V.card&&V.card.imp?`<input id="cl" maxlength="40" placeholder="Skojarzenie albo strzał, jakie to hasło" autocomplete="off">
+    <div class="row"><button class="pri" id="send">Wyślij skojarzenie</button><button id="guess">Zgaduję hasło</button></div>
+    <p class="mut" style="margin:0">Jako impostor możesz w swojej turze zgadnąć hasło. Trafisz – koniec rundy bez głosowania, +2 pkt. Pudło – wygrywa drużyna.</p>`
+    :`<div class="row"><input id="cl" maxlength="40" placeholder="Twoje skojarzenie" autocomplete="off"><button class="pri" id="send" style="flex:0 0 auto">Wyślij</button></div>`):`<p style="margin:0">Czekaj na swoją kolej – teraz odpowiada <b>${who}</b>.</p>`):''}
     <p class="mut" style="margin:0">Bez limitu czasu. Po każdym kółku wszyscy decydują: kolejne kółko czy głosowanie.</p>
     ${isHost()&&!V.deciding?`<div class="row"><button id="skip">Pomiń: ${who}</button><button class="pri" id="tovote">Przejdź do głosowania</button></div>`:''}
   </section>`;
@@ -424,7 +432,7 @@ document.addEventListener('click',async e=>{
   else if(b.dataset.vote){if(isHost())setVote(myId,b.dataset.vote);else send({t:'vote',target:b.dataset.vote})}
   else if(b.dataset.kick&&isHost()){const id=b.dataset.kick;pub(base+'/p/'+id,{t:'kicked'});pub(base+'/p/'+id,null,true);S.players=S.players.filter(p=>p.id!==id);commit()}
 });
-function sendGuess(){const el=$('#gs'),v=el.value.trim().slice(0,40);if(!v)return toast('Wpisz swój strzał.');el.value='';if(isHost())impGuess(myId,v);else send({t:'guess',text:v})}
+function sendGuess(){const el=$('#cl'),v=el.value.trim().slice(0,40);if(!v)return toast('Wpisz swój strzał.');el.value='';if(isHost())impGuess(myId,v);else send({t:'guess',text:v})}
 function sendClue(){
   const el=$('#cl'),v=el.value.trim().slice(0,40);if(!v)return;el.value='';
   if(isHost())addClue(myId,v);else send({t:'clue',text:v});
