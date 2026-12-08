@@ -91,7 +91,28 @@ const WORDS={
 'Szkoła i praca':['tablica','kreda','zeszyt','plecak','dzwonek','przerwa','kartkówka','sprawdzian','wywiadówka','dyrektor','stołówka','sala gimnastyczna','świadectwo','ściąga','zadanie domowe','biuro','szef','zebranie','urlop','wypłata','nadgodziny','spotkanie online','ekspres do kawy','drukarka biurowa','rozmowa kwalifikacyjna','praca zdalna','delegacja','premia','open space','piątek'],
 'Ciało i zdrowie':['serce','mózg','oko','ucho','nos','ząb','język','ręka','noga','kolano','łokieć','włosy','paznokieć','szkielet','krew','katar','gorączka','kaszel','zastrzyk','plaster','tabletka','gips','szczepionka','okulary','aparat na zęby','masaż','sen','ziewanie','czkawka','kichanie']
 };
+const PAIRS={
+'Jedzenie':[['pizza','zapiekanka'],['pierogi','uszka'],['naleśniki','placki'],['hamburger','hot dog'],['lody','sorbet'],['sushi','ramen'],['rosół','żurek'],['sernik','szarlotka'],['pączek','faworki'],['frytki','chipsy'],['kebab','tortilla'],['spaghetti','lasagne'],['jajecznica','omlet'],['gofry','racuchy'],['bigos','gołąbki'],['czekolada','batonik']],
+'Owoce i warzywa':[['jabłko','gruszka'],['truskawka','malina'],['cytryna','limonka'],['pomarańcza','mandarynka'],['arbuz','melon'],['ogórek','cukinia'],['marchewka','pietruszka'],['cebula','czosnek'],['brokuł','kalafior'],['wiśnia','czereśnia'],['ziemniak','batat'],['pomidor','papryka']],
+'Napoje':[['kawa','herbata'],['cola','pepsi'],['piwo','cydr'],['wino','szampan'],['kakao','gorąca czekolada'],['sok','kompot'],['lemoniada','oranżada'],['mleko','kefir'],['woda','woda gazowana'],['smoothie','koktajl mleczny'],['grzaniec','poncz']],
+'Zwierzęta':[['pies','wilk'],['kot','tygrys'],['lew','tygrys'],['koń','zebra'],['krokodyl','aligator'],['delfin','rekin'],['żółw','ślimak'],['wiewiórka','chomik'],['sowa','orzeł'],['pszczoła','osa'],['motyl','ćma'],['królik','zając'],['foka','mors'],['małpa','goryl'],['wielbłąd','lama'],['kura','kaczka'],['mysz','szczur'],['jeż','kret']],
+'Miejsca':[['plaża','basen'],['szpital','przychodnia'],['lotnisko','dworzec'],['kino','teatr'],['biblioteka','księgarnia'],['siłownia','sala gimnastyczna'],['zoo','akwarium'],['supermarket','targ'],['restauracja','bar mleczny'],['kościół','katedra'],['las','park'],['zamek','pałac'],['dyskoteka','pub'],['góry','wzgórza'],['szkoła','uniwersytet'],['hotel','hostel']],
+'Zawody':[['lekarz','pielęgniarka'],['policjant','ochroniarz'],['kucharz','piekarz'],['pilot','stewardesa'],['nauczyciel','wykładowca'],['strażak','ratownik'],['fryzjer','barber'],['dentysta','ortodonta'],['aktor','piosenkarz'],['programista','informatyk'],['hydraulik','elektryk'],['kelner','barman'],['sędzia','prawnik'],['fotograf','kamerzysta'],['weterynarz','hodowca'],['rolnik','ogrodnik']],
+'Przedmioty':[['długopis','ołówek'],['nożyczki','nóż'],['poduszka','kołdra'],['zegarek','budzik'],['plecak','torba'],['okulary','soczewki'],['świeczka','latarka'],['młotek','śrubokręt'],['kubek','szklanka'],['widelec','łyżka'],['krzesło','taboret'],['parasol','płaszcz przeciwdeszczowy'],['portfel','portmonetka'],['odkurzacz','miotła'],['żelazko','prostownica'],['czajnik','ekspres do kawy']],
+'Ubrania':[['czapka','kapelusz'],['szalik','chusta'],['kurtka','płaszcz'],['sweter','bluza'],['koszula','koszulka'],['sukienka','spódnica'],['dżinsy','dresy'],['skarpetki','rajstopy'],['trampki','adidasy'],['kalosze','śniegowce'],['sandały','klapki'],['krawat','muszka'],['piżama','szlafrok'],['rękawiczki','mitenki']],
+'Pojazdy':[['samochód','taksówka'],['autobus','tramwaj'],['pociąg','metro'],['samolot','helikopter'],['statek','prom'],['kajak','rower wodny'],['motocykl','skuter'],['hulajnoga','deskorolka'],['rower','rolki'],['traktor','koparka'],['karetka','radiowóz'],['balon','sterowiec'],['sanki','narty'],['ciężarówka','bus']],
+'Sport i hobby':[['piłka nożna','futsal'],['tenis','badminton'],['ping-pong','squash'],['koszykówka','siatkówka'],['narty','snowboard'],['boks','kickboxing'],['pływanie','nurkowanie'],['szachy','warcaby'],['kręgle','bilard'],['joga','pilates'],['bieganie','marsz'],['wędkarstwo','żeglarstwo'],['łyżwiarstwo','hokej'],['wspinaczka','trekking'],['taniec','aerobik'],['karaoke','koncert']],
+'Kraje i miasta':[['Paryż','Londyn'],['Kraków','Warszawa'],['Gdańsk','Gdynia'],['Włochy','Hiszpania'],['Japonia','Chiny'],['Egipt','Maroko'],['Rzym','Wenecja'],['Nowy Jork','Las Vegas'],['Zakopane','Karpacz'],['Grecja','Chorwacja'],['Norwegia','Szwecja'],['Brazylia','Argentyna'],['Kanada','Alaska'],['Hawaje','Malediwy'],['Berlin','Wiedeń'],['Mazury','Bałtyk']],
+'Okazje':[['wesele','chrzciny'],['urodziny','imieniny'],['Wigilia','Wielkanoc'],['sylwester','karnawał'],['Halloween','Andrzejki'],['matura','sesja'],['randka','pierwsza randka'],['piknik','grill'],['kemping','wczasy pod gruszą'],['studniówka','bal maturalny'],['Walentynki','Dzień Kobiet'],['koncert','festiwal'],['Mikołajki','Wigilia klasowa'],['przeprowadzka','remont']],
+'Fantastyka':[['wampir','wilkołak'],['czarodziej','czarownica'],['elf','krasnolud'],['smok','dinozaur'],['jednorożec','pegaz'],['syrena','nimfa'],['duch','zombie'],['kosmita','robot'],['pirat','rycerz'],['księżniczka','królowa'],['troll','goblin'],['wróżka','anioł'],['mumia','szkielet'],['superbohater','ninja']],
+'Natura i pogoda':[['deszcz','mżawka'],['śnieg','grad'],['burza','huragan'],['tęcza','zorza polarna'],['mgła','chmura'],['słońce','księżyc'],['rzeka','strumień'],['jezioro','staw'],['morze','ocean'],['góra','wulkan'],['wodospad','fontanna'],['pustynia','plaża'],['las','dżungla'],['wyspa','półwysep']],
+'Technologia':[['smartfon','tablet'],['laptop','komputer'],['słuchawki','głośnik'],['myszka','touchpad'],['pendrive','dysk zewnętrzny'],['ładowarka','powerbank'],['smartwatch','opaska sportowa'],['konsola','komputer do gier'],['dron','helikopter zdalnie sterowany'],['e-mail','SMS'],['Wi-Fi','Bluetooth'],['selfie','zdjęcie grupowe'],['podcast','audiobook'],['drukarka','skaner']],
+'Muzyka':[['gitara','ukulele'],['pianino','keyboard'],['skrzypce','wiolonczela'],['trąbka','puzon'],['saksofon','klarnet'],['flet','harmonijka'],['perkusja','bębny'],['rap','hip-hop'],['rock','metal'],['opera','musical'],['orkiestra','chór'],['DJ','producent muzyczny'],['jazz','blues'],['disco polo','biesiada']],
+'Szkoła i praca':[['kartkówka','sprawdzian'],['zeszyt','notes'],['tablica','flipchart'],['dyrektor','szef'],['przerwa','lunch'],['wywiadówka','zebranie'],['zadanie domowe','projekt'],['świadectwo','dyplom'],['urlop','ferie'],['wypłata','premia'],['biuro','coworking'],['praca zdalna','spotkanie online']],
+'Ciało i zdrowie':[['katar','kaszel'],['gorączka','dreszcze'],['tabletka','syrop'],['zastrzyk','szczepionka'],['plaster','bandaż'],['oko','ucho'],['ręka','noga'],['kolano','łokieć'],['ząb','język'],['czkawka','kichanie'],['masaż','fizjoterapia'],['okulary','aparat słuchowy']]
+};
 const CATS=['Losowa',...Object.keys(WORDS),'Własne hasła'];
+const catsFor=m=>m==='undercover'?['Losowa',...Object.keys(PAIRS),'Własne hasła']:CATS;
 const PFX='impostor-pl-gra-v2/';
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('')};
@@ -103,7 +124,7 @@ const nameOf=id=>V?.players.find(p=>p.id===id)?.name||'Ktoś';
 const isHost=()=>role==='host';
 
 /* ================= GOSPODARZ: stan gry ================= */
-function newState(c,name){return {code:c,hostId:myId,status:'lobby',round:0,settings:{cat:'Losowa',imp:1,hint:true,custom:''},players:[{id:myId,name,score:0,on:true}],inGame:[],order:[],imp:[],w:'',c:'',result:null,used:[]}}
+function newState(c,name){return {code:c,hostId:myId,status:'lobby',round:0,settings:{mode:'classic',cat:'Losowa',imp:1,hint:true,custom:''},players:[{id:myId,name,score:0,on:true}],inGame:[],order:[],imp:[],w:'',c:'',result:null,used:[]}}
 const P=id=>S.players.find(p=>p.id===id);
 function viewFor(id){
   const inG=S.inGame||[],isImp=S.imp.includes(id),me=P(id)||{};
@@ -111,9 +132,9 @@ function viewFor(id){
     settings:{...S.settings,custom:id===S.hostId?S.settings.custom:''},
     players:S.players.map(x=>({id:x.id,name:x.name,score:x.score||0,on:x.id===S.hostId||!!x.on,clues:x.cluesR===S.round?(x.clues||[]):[],voted:x.voteR===S.round&&!!x.vote,dec:!!S.deciding&&x.decK===S.decKey})),
     inGame:inG,order:S.order||[],turn:S.status==='play'&&!S.deciding?curTurn():null,circle:Math.floor((S.turn||0)/Math.max(1,(S.order||[]).length))+(S.deciding?0:1),deciding:S.status==='play'&&!!S.deciding,myDec:me.decK===S.decKey&&S.deciding?me.dec:'',
-    card:S.status==='lobby'?null:{inGame:inG.includes(id),imp:isImp,w:isImp?'':S.w,c:isImp&&S.settings.hint===false?'':S.c,impCount:S.imp.length},
+    card:S.status==='lobby'?null:S.mode==='undercover'?{inGame:inG.includes(id),imp:false,uc:true,w:isImp?S.w2:S.w,c:S.c,impCount:0}:{inGame:inG.includes(id),imp:isImp,w:isImp?'':S.w,c:isImp&&S.settings.hint===false?'':S.c,impCount:S.imp.length},
     myVote:me.voteR===S.round?me.vote||'':'',
-    result:S.status==='reveal'?{...S.result,w:S.w,c:S.c,imp:S.imp}:null};
+    result:S.status==='reveal'?{...S.result,w:S.w,w2:S.w2,mode:S.mode,c:S.c,imp:S.imp}:null};
 }
 function commit(){
   S.touched=Date.now();
@@ -165,15 +186,24 @@ function setVote(id,target){
 function startRound(){
   const s=S.settings,ids=S.players.map(p=>p.id);
   if(ids.length<3)return toast('Potrzeba co najmniej 3 graczy.');
+  const uc=s.mode==='undercover',items=String(s.custom||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
   let pool;
-  if(s.cat==='Własne hasła')pool=String(s.custom||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean).map(w=>[w,'']);
-  else if(WORDS[s.cat])pool=WORDS[s.cat].map(w=>[w,s.cat]);
-  else pool=Object.entries(WORDS).flatMap(([c,ws])=>ws.map(w=>[w,c]));
-  if(!pool.length)return toast('Dodaj najpierw własne hasła.');
+  if(uc){
+    if(s.cat==='Własne hasła')pool=items.map(x=>x.split('/').map(y=>y.trim())).filter(x=>x.length===2&&x[0]&&x[1]).map(([a,b])=>[a,'',b]);
+    else if(PAIRS[s.cat])pool=PAIRS[s.cat].map(([a,b])=>[a,s.cat,b]);
+    else pool=Object.entries(PAIRS).flatMap(([c,ps])=>ps.map(([a,b])=>[a,c,b]));
+    if(!pool.length)return toast('W trybie Undercover wpisz własne hasła parami, np. kawa/herbata.');
+  }else{
+    if(s.cat==='Własne hasła')pool=items.map(w=>[w,'']);
+    else if(WORDS[s.cat])pool=WORDS[s.cat].map(w=>[w,s.cat]);
+    else pool=Object.entries(WORDS).flatMap(([c,ws])=>ws.map(w=>[w,c]));
+    if(!pool.length)return toast('Dodaj najpierw własne hasła.');
+  }
   let used=new Set(S.used||[]),fresh=pool.filter(p=>!used.has(p[0]));if(!fresh.length){fresh=pool;used=new Set()}
-  const [w,c]=fresh[Math.floor(Math.random()*fresh.length)];
+  let [w,c,w2]=fresh[Math.floor(Math.random()*fresh.length)];
+  const key=w;if(uc&&Math.random()<.5)[w,w2]=[w2,w];
   const n=Math.min(s.imp||1,Math.max(1,Math.floor((ids.length-1)/2)));
-  Object.assign(S,{status:'play',round:S.round+1,w,c,imp:shuffle(ids).slice(0,n),inGame:ids,order:shuffle(ids),turn:0,deciding:false,result:null,used:[...used,w].slice(-60)});
+  Object.assign(S,{status:'play',round:S.round+1,w,c,w2:uc?w2:'',mode:uc?'undercover':'classic',imp:shuffle(ids).slice(0,n),inGame:ids,order:shuffle(ids),turn:0,deciding:false,result:null,used:[...used,key].slice(-80)});
   commit();
 }
 function showResults(){
@@ -324,13 +354,16 @@ function vLobby(){
   <section class="box"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px;flex:0 1 auto">Gracze (${on})</h2>${V.round?`<span class="mut" style="flex:0 1 auto">po ${V.round} rundach</span>`:''}</div>
     ${vPlayers(false)}</section>
   <section class="box"><h2 style="font-size:22px">Ustawienia${h?'':' <span class="mut" style="font:14px Rubik">(ustawia gospodarz)</span>'}</h2>
+    <label class="lab" for="mode">Tryb gry</label>
+    <select id="mode" ${dis}><option value="classic" ${s.mode!=='undercover'?'selected':''}>Klasyczny – impostor nie zna hasła</option><option value="undercover" ${s.mode==='undercover'?'selected':''}>Undercover – ktoś ma podobne hasło</option></select>
+    <p class="mut" style="margin:0">${s.mode==='undercover'?'Każdy dostaje hasło, ale undercover ma inne, podobne (np. kawa zamiast herbaty) – i nie wie, że to on. Uważajcie, bo możecie być nim sami!':'Wszyscy znają hasło, impostor widzi tylko, że jest impostorem i musi blefować.'}</p>
     <label class="lab" for="cat">Kategoria haseł</label>
-    <select id="cat" ${dis}>${CATS.map(c=>`<option ${c===s.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
-    ${s.cat==='Własne hasła'?`<label class="lab" for="cw">Własne hasła (oddziel przecinkami lub nowymi liniami)</label>
-      <textarea id="cw" rows="3" ${dis} placeholder="np. nasz szef, wyjazd do Gdańska, kot Mruczek">${esc(h?s.custom:'(ukryte przed graczami)')}</textarea>`:''}
-    <label class="lab" for="imp">Liczba impostorów</label>
+    <select id="cat" ${dis}>${catsFor(s.mode).map(c=>`<option ${c===s.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
+    ${s.cat==='Własne hasła'?`<label class="lab" for="cw">${s.mode==='undercover'?'Własne pary haseł (np. kawa/herbata, oddziel przecinkami lub nowymi liniami)':'Własne hasła (oddziel przecinkami lub nowymi liniami)'}</label>
+      <textarea id="cw" rows="3" ${dis} placeholder="${s.mode==='undercover'?'np. kawa/herbata, pies/wilk':'np. nasz szef, wyjazd do Gdańska, kot Mruczek'}">${esc(h?s.custom:'(ukryte przed graczami)')}</textarea>`:''}
+    <label class="lab" for="imp">${s.mode==='undercover'?'Liczba undercoverów':'Liczba impostorów'}</label>
     <select id="imp" ${dis}>${[1,2,3].map(n=>`<option value="${n}" ${n===(s.imp||1)?'selected':''} ${n>maxImp&&n!==1?'disabled':''}>${n}</option>`).join('')}</select>
-    <label class="toggle"><input type="checkbox" id="hint" ${s.hint!==false?'checked':''} ${dis}> Impostor zna kategorię hasła (łatwiej blefować)</label>
+    ${s.mode==='undercover'?'':`<label class="toggle"><input type="checkbox" id="hint" ${s.hint!==false?'checked':''} ${dis}> Impostor zna kategorię hasła (łatwiej blefować)</label>`}
     ${h?`<button class="pri" id="start" ${on<3?'disabled':''}>${on<3?'Czekamy na min. 3 graczy':'Rozdaj karty'}</button>`:'<p class="mut" style="margin:0">Czekamy, aż gospodarz rozda karty…</p>'}
   </section>`;
 }
@@ -370,7 +403,7 @@ function vPlay(){
 function vVote(){
   const voters=V.players.filter(p=>V.inGame.includes(p.id)),done=voters.filter(p=>p.voted).length,my=V.myVote;
   return `<section style="display:grid;gap:10px">${myCard()}</section>
-  <section class="box"><h1 style="font-size:clamp(28px,7vw,40px)">Kto jest impostorem?</h1>
+  <section class="box"><h1 style="font-size:clamp(28px,7vw,40px)">${V.card&&V.card.uc?'Kto ma inne hasło?':'Kto jest impostorem?'}</h1>
     ${V.inGame.includes(V.me)?`<div style="display:grid;gap:8px">${V.inGame.filter(id=>id!==V.me).map(id=>`<button class="vote ${my===id?'sel':''}" data-vote="${esc(id)}"><span>${esc(nameOf(id))}</span><span>${my===id?'twój głos':''}</span></button>`).join('')}</div>
     <p class="mut" style="margin:0">Wyniki pokażą się same, gdy wszyscy zagłosują. Do tego czasu możesz zmienić głos.</p>`:'<p class="mut">Obserwujesz tę rundę.</p>'}
     <p class="lab" style="margin:0">Zagłosowało: ${done} z ${voters.length}</p>
@@ -380,17 +413,17 @@ function vVote(){
   <section class="box"><h2 style="font-size:22px">Skojarzenia</h2>${vPlayers(true)}</section>`;
 }
 function vReveal(){
-  const res=V.result||{},t=res.tally||{},max=Math.max(1,...Object.values(t)),imp=res.imp||[];
+  const res=V.result||{},UC=res.mode==='undercover',T=UC?'Undercover':'Impostor',t=res.tally||{},max=Math.max(1,...Object.values(t)),imp=res.imp||[];
   const iAmImp=imp.includes(V.me),won=res.guess==='right'?iAmImp:res.guess==='wrong'?!iAmImp:(res.caught&&!res.guessed?!iAmImp:iAmImp);
   return `<section class="res ${V.inGame.includes(V.me)?(won?'win':'lose'):''}">
-    <div class="big">${res.guess==='right'||res.guessed?'Impostor zgadł hasło!':res.guess==='wrong'?'Impostor spudłował!':res.caught?'Impostor złapany!':'Impostor uciekł!'}</div>
+    <div class="big">${res.guess==='right'||res.guessed?T+' zgadł hasło!':res.guess==='wrong'?T+' spudłował!':res.caught?T+' złapany!':T+' uciekł!'}</div>
     ${res.guess?`<p style="margin:10px 0 0;font-size:18px">${esc(nameOf(res.by))} strzelił: <b>${esc(res.text)}</b></p>`:''}
-    <p style="margin:10px 0 0;font-size:18px">${imp.length>1?'Impostorzy':'Impostor'}: <b>${imp.map(nameOf).map(esc).join(', ')}</b></p>
-    <p style="margin:4px 0 0;font-size:18px">Hasło: <b>${esc(res.w)}</b>${res.c?' ('+esc(res.c)+')':''}</p>
+    <p style="margin:10px 0 0;font-size:18px">${imp.length>1?(UC?'Undercoverzy':'Impostorzy'):T}: <b>${imp.map(nameOf).map(esc).join(', ')}</b></p>
+    <p style="margin:4px 0 0;font-size:18px">${UC?'Hasło drużyny':'Hasło'}: <b>${esc(res.w)}</b>${res.c?' ('+esc(res.c)+')':''}</p>${UC?`<p style="margin:4px 0 0;font-size:18px">Hasło undercovera: <b>${esc(res.w2)}</b></p>`:''}
   </section>
   ${res.guess?'':`  <section class="box"><h2 style="font-size:22px">Głosy</h2>
-    ${Object.keys(t).length?V.inGame.filter(id=>t[id]).sort((a,b)=>t[b]-t[a]).map(id=>`<div><div class="row" style="justify-content:space-between"><span style="flex:0 1 auto">${esc(nameOf(id))}${imp.includes(id)?' <span class="tag r">impostor</span>':''}</span><span class="mut" style="flex:0 0 auto">${t[id]}</span></div><div class="bar" style="width:${t[id]/max*100}%"></div></div>`).join(''):'<p class="mut" style="margin:0">Nikt nie zagłosował.</p>'}
-    ${isHost()&&res.caught&&!res.guessed?`<button id="guessed">Złapany impostor odgadł hasło (+2 pkt)</button>`:''}
+    ${Object.keys(t).length?V.inGame.filter(id=>t[id]).sort((a,b)=>t[b]-t[a]).map(id=>`<div><div class="row" style="justify-content:space-between"><span style="flex:0 1 auto">${esc(nameOf(id))}${imp.includes(id)?' <span class="tag r">'+T.toLowerCase()+'</span>':''}</span><span class="mut" style="flex:0 0 auto">${t[id]}</span></div><div class="bar" style="width:${t[id]/max*100}%"></div></div>`).join(''):'<p class="mut" style="margin:0">Nikt nie zagłosował.</p>'}
+    ${isHost()&&res.caught&&!res.guessed?`<button id="guessed">Złapany ${T.toLowerCase()} odgadł hasło drużyny (+2 pkt)</button>`:''}
   </section>
 `}
   <section class="box"><h2 style="font-size:22px">Ranking</h2>${vPlayers(false)}
@@ -439,7 +472,7 @@ function sendClue(){
 }
 document.addEventListener('change',e=>{
   if(!isHost()||!S)return;const s=S.settings;
-  if(e.target.id==='cat')s.cat=e.target.value;else if(e.target.id==='imp')s.imp=+e.target.value;else if(e.target.id==='hint')s.hint=e.target.checked;else if(e.target.id==='cw')s.custom=e.target.value.slice(0,2000);else return;
+  if(e.target.id==='mode'){s.mode=e.target.value;if(!catsFor(s.mode).includes(s.cat))s.cat='Losowa'}else if(e.target.id==='cat')s.cat=e.target.value;else if(e.target.id==='imp')s.imp=+e.target.value;else if(e.target.id==='hint')s.hint=e.target.checked;else if(e.target.id==='cw')s.custom=e.target.value.slice(0,2000);else return;
   commit();
 });
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='cl'){e.preventDefault();sendClue()}else if(e.target.id==='gs'){e.preventDefault();sendGuess()}else if(e.target.id==='jc')$('#join').click();else if(e.target.id==='nm')(urlCode()?$('#join'):$('#create')).click()});
