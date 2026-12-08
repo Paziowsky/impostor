@@ -59,6 +59,12 @@ input,select,textarea{width:100%;min-height:44px;border-radius:12px;border:2px s
 .res.lose{background:var(--red);color:#fff;border-color:var(--red)}
 .res .big{font-size:clamp(30px,8vw,46px)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;max-width:90vw;z-index:9;display:none}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.tile{display:grid;gap:2px;justify-items:center;text-align:center;padding:14px 8px;border-radius:16px;border:2px solid var(--ink);background:var(--bg);min-height:110px;align-content:center;color:inherit}
+.tile .tn{font-family:"Archivo Black",sans-serif;font-size:clamp(30px,8vw,40px);line-height:1;overflow-wrap:anywhere}
+.tile small{font-size:13px;opacity:.75}
+.tile.sel{background:var(--red);border-color:var(--red);color:#fff}
+.tile:disabled{opacity:.6;cursor:default}
 .toggle{display:flex;align-items:center;gap:10px;font-size:15px}.toggle input{width:22px;min-height:22px;accent-color:var(--red)}
 </style>
 <header class="top"><div class="logo">IMPO<b>S</b>TOR</div><div id="topr" class="mut"></div></header>
@@ -112,7 +118,35 @@ const PAIRS={
 'Ciało i zdrowie':[['katar','kaszel'],['gorączka','dreszcze'],['tabletka','syrop'],['zastrzyk','szczepionka'],['plaster','bandaż'],['oko','ucho'],['ręka','noga'],['kolano','łokieć'],['ząb','język'],['czkawka','kichanie'],['masaż','fizjoterapia'],['okulary','aparat słuchowy']]
 };
 const CATS=['Losowa',...Object.keys(WORDS),'Własne hasła'];
-const catsFor=m=>m==='undercover'?['Losowa',...Object.keys(PAIRS),'Własne hasła']:CATS;
+const QUESTIONS={
+'Codzienne':[
+['Ile godzin dziennie spędzasz na telefonie?','1–10'],['Ile kaw lub herbat pijesz dziennie?','0–8'],['Ile godzin zwykle śpisz w nocy?','4–10'],
+['Ile par butów masz?','2–30'],['Ile aplikacji masz na telefonie?','20–150'],['Ile razy w tygodniu ćwiczysz?','0–7'],
+['Ile nieprzeczytanych maili masz w skrzynce?','0–5000'],['Ile tysięcy kroków robisz średnio dziennie?','1–20'],['Ile minut zajmuje ci poranne szykowanie się?','5–90'],
+['Ile razy dziennie otwierasz TikToka lub Instagrama?','0–50'],['Na ile oceniasz swoje gotowanie w skali 1–10?','1–10'],['Ile tysięcy zdjęć masz w galerii telefonu?','1–50'],
+['Ile kilometrów masz z domu do pracy lub szkoły?','1–50'],['Ile pizz zjadasz w miesiącu?','0–10'],['Ile kubków masz w kuchni?','4–30'],
+['Ile razy w miesiącu jesz fast food?','0–20'],['Ile seriali oglądasz naraz?','0–6'],['Ile razy dziennie mówisz „kurde”?','0–50'],
+['Ile drzemek robisz w tygodniu?','0–14'],['Ile minut spędzasz pod prysznicem?','3–40'],['Ile otwartych kart masz teraz w przeglądarce?','1–100'],
+['Ile razy naciskasz drzemkę w budzik rano?','0–10'],['Ile książek przeczytałeś/aś w tym roku?','0–30'],['Na ile w skali 1–10 lubisz poniedziałki?','1–10']],
+'Wspomnienia':[
+['Ile miałeś/aś lat, kiedy dowiedziałeś/aś się, że Mikołaj nie istnieje?','0 – twój wiek'],['Ile miałeś/aś lat przy pierwszym pocałunku?','0 – twój wiek'],
+['Ile miałeś/aś lat, kiedy dostałeś/aś pierwszy telefon?','5–20'],['W jakim wieku nauczyłeś/aś się jeździć na rowerze?','3–15'],
+['Ile razy w życiu złamałeś/aś kość?','0–5'],['W ilu krajach byłeś/aś?','0–30'],['Ile miałeś/aś lat na pierwszym koncercie?','5–30'],
+['Ile razy się przeprowadzałeś/aś?','0–15'],['Ile miałeś/aś lat, kiedy pierwszy raz zarobiłeś/aś pieniądze?','8–25'],['Ile razy zmieniałeś/aś szkołę?','0–6'],
+['Ile miałeś/aś lat, gdy pierwszy raz leciałeś/aś samolotem?','0 – twój wiek'],['Ile razy w życiu oblałeś/aś egzamin?','0–10'],['Ile zwierząt domowych miałeś/aś w życiu?','0–15'],
+['Ile razy byłeś/aś w szpitalu?','0–10'],['Ile razy zgubiłeś/aś telefon lub portfel?','0–10'],['Ile miałeś/aś lat, kiedy przestałeś/aś bać się ciemności?','3–15'],
+['Na ilu weselach byłeś/aś?','0–30'],['Ile miałeś/aś lat, gdy pierwszy raz się zakochałeś/aś?','5–20'],['Ile razy dostałeś/aś mandat?','0–15'],
+['Ile miałeś/aś lat, kiedy zrobiłeś/aś prawo jazdy?','17–30'],['Ile razy byłeś/aś nad morzem?','0–50'],['Do ilu lat wierzyłeś/aś we wróżkę zębuszkę?','0 – twój wiek']],
+'Pikantne (18+)':[
+['Ile partnerów lub partnerek miałeś/aś w życiu?','1–10'],['Ile miałeś/aś lat, kiedy pierwszy raz się upiłeś/aś?','12–25'],['Na ilu randkach z aplikacji byłeś/aś?','0–20'],
+['Ilu osobom wyznałeś/aś miłość?','0–8'],['Ile razy ktoś cię rzucił?','0–10'],['Ile razy napisałeś/aś do byłego lub byłej po rozstaniu?','0–30'],
+['Na ile oceniasz swoją atrakcyjność w skali 1–10?','1–10'],['Ile osób z tej gry byś pocałował/a?','0 – liczba graczy'],['Ile miałeś/aś lat przy swoim pierwszym razie?','14–30'],
+['Ile razy w ostatnim miesiącu obudziłeś/aś się na kacu?','0–10'],['Ile razy skłamałeś/aś dzisiaj?','0–20'],['Ile razy w życiu byłeś/aś zakochany/a?','0–10'],
+['Ilu kieliszków potrzebujesz, żeby zacząć tańczyć?','0–10'],['Ile razy przejrzałeś/aś komuś telefon bez pytania?','0–20'],['Ilu byłych nadal masz w znajomych?','0–10'],
+['Ile razy całowałeś/aś się z kimś na imprezie, kogo ledwo znałeś/aś?','0–20'],['Na ile w skali 1–10 jesteś zazdrosny/a?','1–10'],['Ile razy wysłałeś/aś wiadomość do złej osoby?','0–15']]
+};
+const catsFor=m=>m==='undercover'?['Losowa',...Object.keys(PAIRS),'Własne hasła']:m==='numbers'?['Losowa',...Object.keys(QUESTIONS),'Własne pytania']:CATS;
+const NUM=v=>/^-?\d{1,7}([.,]\d{1,2})?$/.test(String(v).trim());
 const PFX='impostor-pl-gra-v2/';
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[Math.floor(Math.random()*A.length)]).join('')};
@@ -130,11 +164,13 @@ function viewFor(id){
   const inG=S.inGame||[],isImp=S.imp.includes(id),me=P(id)||{};
   return {code:S.code,me:id,hostId:S.hostId,status:S.status,round:S.round,
     settings:{...S.settings,custom:id===S.hostId?S.settings.custom:''},
-    players:S.players.map(x=>({id:x.id,name:x.name,score:x.score||0,on:x.id===S.hostId||!!x.on,clues:x.cluesR===S.round?(x.clues||[]):[],voted:x.voteR===S.round&&!!x.vote,dec:!!S.deciding&&x.decK===S.decKey})),
+    players:S.players.map(x=>({id:x.id,name:x.name,score:x.score||0,on:x.id===S.hostId||!!x.on,clues:x.cluesR===S.round?(x.clues||[]):[],voted:x.voteR===S.round&&!!x.vote,dec:!!S.deciding&&x.decK===S.decKey,answered:x.ansR===S.round,ans:S.mode==='numbers'&&S.status!=='play'&&x.ansR===S.round?x.ans:null})),
     inGame:inG,order:S.order||[],turn:S.status==='play'&&!S.deciding?curTurn():null,circle:Math.floor((S.turn||0)/Math.max(1,(S.order||[]).length))+(S.deciding?0:1),deciding:S.status==='play'&&!!S.deciding,myDec:me.decK===S.decKey&&S.deciding?me.dec:'',
-    card:S.status==='lobby'?null:S.mode==='undercover'?{inGame:inG.includes(id),imp:false,uc:true,w:isImp?S.w2:S.w,c:S.c,impCount:0}:{inGame:inG.includes(id),imp:isImp,w:isImp?'':S.w,c:isImp&&S.settings.hint===false?'':S.c,impCount:S.imp.length},
+    mode:S.status==='lobby'?null:S.mode,q:S.mode==='numbers'&&(S.status!=='play'||!isImp)?S.q:'',
+    myAns:me.ansR===S.round?me.ans:'',
+    card:S.status==='lobby'?null:S.mode==='numbers'?{inGame:inG.includes(id),imp:isImp,num:true,q:isImp?'':S.q,r:isImp?S.range:'',impCount:S.imp.length}:S.mode==='undercover'?{inGame:inG.includes(id),imp:false,uc:true,w:isImp?S.w2:S.w,c:S.c,impCount:0}:{inGame:inG.includes(id),imp:isImp,w:isImp?'':S.w,c:isImp&&S.settings.hint===false?'':S.c,impCount:S.imp.length},
     myVote:me.voteR===S.round?me.vote||'':'',
-    result:S.status==='reveal'?{...S.result,w:S.w,w2:S.w2,mode:S.mode,c:S.c,imp:S.imp}:null};
+    result:S.status==='reveal'?{...S.result,w:S.w,w2:S.w2,mode:S.mode,c:S.c,imp:S.imp,q:S.q,range:S.range}:null};
 }
 function commit(){
   S.touched=Date.now();
@@ -152,6 +188,7 @@ function onHostMsg(d){
   const id=String(d.from),p=P(id);if(!p)return;p.seen=Date.now();
   if(d.t==='ping'){if(!p.on){p.on=true;commit()}return}
   if(d.t==='clue')addClue(id,d.text);
+  else if(d.t==='answer')setAnswer(id,d.value);
   else if(d.t==='decide')decide(id,d.choice);
   else if(d.t==='vote')setVote(id,d.target);
   else if(d.t==='guess')impGuess(id,d.text);
@@ -183,9 +220,28 @@ function setVote(id,target){
   const p=P(id);if(!p)return;p.vote=target;p.voteR=S.round;
   if(S.inGame.every(x=>{const q=P(x);return !q||(q.voteR===S.round&&q.vote)}))showResults();else commit();
 }
+function setAnswer(id,v){
+  if(S.status!=='play'||S.mode!=='numbers'||!S.inGame.includes(id)||!NUM(v))return;
+  const p=P(id);if(!p)return;p.ans=String(v).trim().replace(',','.');p.ansR=S.round;
+  if(S.inGame.every(x=>{const q=P(x);return !q||q.ansR===S.round}))S.status='vote';
+  commit();
+}
+function startNumbers(s,ids){
+  let pool;
+  if(s.cat==='Własne pytania')pool=String(s.custom||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const [q,r]=x.split('|').map(y=>y.trim());return [q,r||'dowolna liczba','']}).filter(x=>x[0]);
+  else if(QUESTIONS[s.cat])pool=QUESTIONS[s.cat].map(([q,r])=>[q,r,s.cat]);
+  else pool=Object.entries(QUESTIONS).filter(([c])=>!c.includes('18+')).flatMap(([c,qs])=>qs.map(([q,r])=>[q,r,c]));
+  if(!pool.length)return toast('Wpisz własne pytania – każde w nowej linii, np. Ile kaw pijesz dziennie? | 0-5');
+  let used=new Set(S.used||[]),fresh=pool.filter(p=>!used.has(p[0]));if(!fresh.length){fresh=pool;used=new Set()}
+  const [q,range,c]=fresh[Math.floor(Math.random()*fresh.length)];
+  const n=Math.min(s.imp||1,Math.max(1,Math.floor((ids.length-1)/2)));
+  Object.assign(S,{status:'play',round:S.round+1,mode:'numbers',q,range,c,w:'',w2:'',imp:shuffle(ids).slice(0,n),inGame:ids,order:shuffle(ids),turn:0,deciding:false,result:null,used:[...used,q].slice(-80)});
+  commit();
+}
 function startRound(){
   const s=S.settings,ids=S.players.map(p=>p.id);
   if(ids.length<3)return toast('Potrzeba co najmniej 3 graczy.');
+  if(s.mode==='numbers')return startNumbers(s,ids);
   const uc=s.mode==='undercover',items=String(s.custom||'').split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
   let pool;
   if(uc){
@@ -327,6 +383,8 @@ function vHome(){
       <li>Głosujecie – wyniki pokazują się same, gdy zagłosują wszyscy. Złapany impostor może jeszcze zgadnąć hasło.</li>
       <li>Impostor może w każdej chwili spróbować zgadnąć hasło: trafi – wygrywa bez głosowania, pomyli się – przegrywa.</li>
       <li>Punkty: drużyna +1 za złapanie lub pomyłkę impostora, impostor +2 za ucieczkę lub odgadnięcie hasła.</li>
+      <li>Tryb Undercover: jedna osoba dostaje podobne hasło (np. kawa zamiast herbaty) i nie wie, że jest tą „inną”.</li>
+      <li>Tryb Liczby: wszyscy odpowiadają liczbą na pytanie, a impostor zna tylko przedział. Głosujecie, klikając kafelki z odpowiedziami.</li>
     </ol></section>`;
 }
 function vPlayers(showClues){
@@ -355,15 +413,15 @@ function vLobby(){
     ${vPlayers(false)}</section>
   <section class="box"><h2 style="font-size:22px">Ustawienia${h?'':' <span class="mut" style="font:14px Rubik">(ustawia gospodarz)</span>'}</h2>
     <label class="lab" for="mode">Tryb gry</label>
-    <select id="mode" ${dis}><option value="classic" ${s.mode!=='undercover'?'selected':''}>Klasyczny – impostor nie zna hasła</option><option value="undercover" ${s.mode==='undercover'?'selected':''}>Undercover – ktoś ma podobne hasło</option></select>
-    <p class="mut" style="margin:0">${s.mode==='undercover'?'Każdy dostaje hasło, ale undercover ma inne, podobne (np. kawa zamiast herbaty) – i nie wie, że to on. Uważajcie, bo możecie być nim sami!':'Wszyscy znają hasło, impostor widzi tylko, że jest impostorem i musi blefować.'}</p>
-    <label class="lab" for="cat">Kategoria haseł</label>
+    <select id="mode" ${dis}><option value="classic" ${s.mode!=='undercover'?'selected':''}>Klasyczny – impostor nie zna hasła</option><option value="undercover" ${s.mode==='undercover'?'selected':''}>Undercover – ktoś ma podobne hasło</option><option value="numbers" ${s.mode==='numbers'?'selected':''}>Liczby – impostor nie zna pytania</option></select>
+    <p class="mut" style="margin:0">${s.mode==='numbers'?'Wszyscy dostają pytanie z odpowiedzią liczbową (np. ile miałeś lat, gdy dowiedziałeś się o Mikołaju), a impostor tylko przedział liczb. Każdy wpisuje odpowiedź w tajemnicy, potem odpowiedzi pokazują się jako kafelki – kliknij tego, kto twoim zdaniem zmyślał.':s.mode==='undercover'?'Każdy dostaje hasło, ale undercover ma inne, podobne (np. kawa zamiast herbaty) – i nie wie, że to on. Uważajcie, bo możecie być nim sami!':'Wszyscy znają hasło, impostor widzi tylko, że jest impostorem i musi blefować.'}</p>
+    <label class="lab" for="cat">${s.mode==='numbers'?'Kategoria pytań':'Kategoria haseł'}</label>
     <select id="cat" ${dis}>${catsFor(s.mode).map(c=>`<option ${c===s.cat?'selected':''}>${esc(c)}</option>`).join('')}</select>
-    ${s.cat==='Własne hasła'?`<label class="lab" for="cw">${s.mode==='undercover'?'Własne pary haseł (np. kawa/herbata, oddziel przecinkami lub nowymi liniami)':'Własne hasła (oddziel przecinkami lub nowymi liniami)'}</label>
-      <textarea id="cw" rows="3" ${dis} placeholder="${s.mode==='undercover'?'np. kawa/herbata, pies/wilk':'np. nasz szef, wyjazd do Gdańska, kot Mruczek'}">${esc(h?s.custom:'(ukryte przed graczami)')}</textarea>`:''}
+    ${s.cat==='Własne hasła'||s.cat==='Własne pytania'?`<label class="lab" for="cw">${s.mode==='numbers'?'Własne pytania – każde w nowej linii, po kresce przedział dla impostora':s.mode==='undercover'?'Własne pary haseł (np. kawa/herbata, oddziel przecinkami lub nowymi liniami)':'Własne hasła (oddziel przecinkami lub nowymi liniami)'}</label>
+      <textarea id="cw" rows="3" ${dis} placeholder="${s.mode==='numbers'?'np. Ile kaw pijesz dziennie? | 0-5':s.mode==='undercover'?'np. kawa/herbata, pies/wilk':'np. nasz szef, wyjazd do Gdańska, kot Mruczek'}">${esc(h?s.custom:'(ukryte przed graczami)')}</textarea>`:''}
     <label class="lab" for="imp">${s.mode==='undercover'?'Liczba undercoverów':'Liczba impostorów'}</label>
     <select id="imp" ${dis}>${[1,2,3].map(n=>`<option value="${n}" ${n===(s.imp||1)?'selected':''} ${n>maxImp&&n!==1?'disabled':''}>${n}</option>`).join('')}</select>
-    ${s.mode==='undercover'?'':`<label class="toggle"><input type="checkbox" id="hint" ${s.hint!==false?'checked':''} ${dis}> Impostor zna kategorię hasła (łatwiej blefować)</label>`}
+    ${s.mode==='undercover'||s.mode==='numbers'?'':`<label class="toggle"><input type="checkbox" id="hint" ${s.hint!==false?'checked':''} ${dis}> Impostor zna kategorię hasła (łatwiej blefować)</label>`}
     ${h?`<button class="pri" id="start" ${on<3?'disabled':''}>${on<3?'Czekamy na min. 3 graczy':'Rozdaj karty'}</button>`:'<p class="mut" style="margin:0">Czekamy, aż gospodarz rozda karty…</p>'}
   </section>`;
 }
@@ -371,6 +429,10 @@ function myCard(){
   const k=V.card;
   if(!k.inGame)return `<div class="card on"><div><div class="big" style="font-size:28px">Dołączyłeś w trakcie</div><small>Zagrasz od następnej rundy</small></div></div>`;
   if(!revealed)return `<button class="card" id="card"><div><div class="big">Dotknij, by odkryć</div><small>Upewnij się, że nikt nie patrzy na ekran</small></div></button>`;
+  if(k.num)return `<button class="card on ${k.imp?'imp':''}" id="card"><div>${k.imp
+    ?`<div class="big">Jesteś impostorem</div><small>Nie znasz pytania. Wpisz liczbę z przedziału:</small><div class="big" style="margin-top:8px">${esc(k.r)}</div>`
+    :`<small style="margin:0 0 6px">Pytanie</small><div class="big" style="font-size:clamp(24px,6vw,34px)">${esc(k.q)}</div>`
+  }<small style="opacity:.6">Dotknij, by ukryć</small></div></button>`;
   return `<button class="card on ${k.imp?'imp':''}" id="card"><div>${k.imp
     ?`<div class="big">Jesteś impostorem</div><small>${k.c?'Kategoria: '+esc(k.c):'Nie znasz kategorii – słuchaj uważnie'}${k.impCount>1?' · impostorów: '+k.impCount:''}</small>`
     :`<small style="margin:0 0 6px">Twoje hasło</small><div class="big">${esc(k.w)}</div>${k.c?`<small>${esc(k.c)}</small>`:''}`
@@ -412,6 +474,27 @@ function vVote(){
   </section>
   <section class="box"><h2 style="font-size:22px">Skojarzenia</h2>${vPlayers(true)}</section>`;
 }
+function vNumPlay(){
+  const inG=V.inGame.includes(V.me),vs=V.players.filter(p=>V.inGame.includes(p.id)),done=vs.filter(p=>p.answered).length;
+  return `<section style="display:grid;gap:10px"><div class="row" style="justify-content:space-between"><span class="lab" style="flex:0 1 auto">Runda ${V.round} · tryb Liczby</span><span class="mut" style="flex:0 1 auto">Odpowiedziało ${done} z ${vs.length}</span></div>${myCard()}</section>
+  <section class="box"><h2 style="font-size:22px">Twoja odpowiedź</h2>
+    ${inG?`<div class="row"><input id="na" inputmode="decimal" maxlength="10" placeholder="Wpisz liczbę" autocomplete="off" style="font-size:22px;font-weight:700"><button class="pri" id="sendna" style="flex:0 0 auto">${V.myAns!==''?'Zmień':'Zapisz'}</button></div>
+    ${V.myAns!==''?`<p style="margin:0">Twoja odpowiedź: <b>${esc(V.myAns)}</b> – możesz ją zmienić, dopóki wszyscy nie odpowiedzą.</p>`:'<p class="mut" style="margin:0">Odpowiedzi zobaczycie dopiero, gdy wpiszą je wszyscy. Bez limitu czasu.</p>'}`:'<p class="mut" style="margin:0">Obserwujesz tę rundę.</p>'}
+    <ul class="pl">${vs.map(p=>`<li><span class="n">${esc(p.name)}${p.id===V.me?' <span class="mut">(ty)</span>':''}</span>${p.answered?'<span class="tag">✓ gotowe</span>':'<span class="mut">myśli…</span>'}</li>`).join('')}</ul>
+    ${isHost()?`<button id="tovote">Pokaż odpowiedzi bez czekania na wszystkich</button>`:''}
+  </section>`;
+}
+function vNumVote(){
+  const vs=V.players.filter(p=>V.inGame.includes(p.id)),done=vs.filter(p=>p.voted).length,my=V.myVote,inG=V.inGame.includes(V.me);
+  return `<section class="box"><span class="mut">Pytanie brzmiało</span><h1 style="font-size:clamp(24px,6vw,34px)">${esc(V.q)}</h1>
+    <p style="margin:0">Kto zmyślał? ${inG?'Kliknij kafelek gracza, który twoim zdaniem jest impostorem.':''}</p>
+    <div class="tiles">${vs.map(p=>{const self=p.id===V.me;return `<button class="tile ${my===p.id?'sel':''}" ${self||!inG?'disabled':''} data-vote="${esc(p.id)}"><span class="tn">${esc(p.ans??'—')}</span><span>${esc(p.name)}${self?' (ty)':''}</span>${p.voted?'<small>✓ zagłosował</small>':'<small>&nbsp;</small>'}</button>`}).join('')}</div>
+    <p class="lab" style="margin:0">Zagłosowało: ${done} z ${vs.length}</p>
+    <p class="mut" style="margin:0">Wyniki pokażą się same, gdy zagłosują wszyscy. Do tego czasu możesz zmienić głos.</p>
+    ${isHost()?`<button id="reveal">Pokaż wyniki bez czekania na wszystkich</button>`:''}
+  </section>
+  <section style="display:grid;gap:10px">${myCard()}</section>`;
+}
 function vReveal(){
   const res=V.result||{},UC=res.mode==='undercover',T=UC?'Undercover':'Impostor',t=res.tally||{},max=Math.max(1,...Object.values(t)),imp=res.imp||[];
   const iAmImp=imp.includes(V.me),won=res.guess==='right'?iAmImp:res.guess==='wrong'?!iAmImp:(res.caught&&!res.guessed?!iAmImp:iAmImp);
@@ -419,11 +502,13 @@ function vReveal(){
     <div class="big">${res.guess==='right'||res.guessed?T+' zgadł hasło!':res.guess==='wrong'?T+' spudłował!':res.caught?T+' złapany!':T+' uciekł!'}</div>
     ${res.guess?`<p style="margin:10px 0 0;font-size:18px">${esc(nameOf(res.by))} strzelił: <b>${esc(res.text)}</b></p>`:''}
     <p style="margin:10px 0 0;font-size:18px">${imp.length>1?(UC?'Undercoverzy':'Impostorzy'):T}: <b>${imp.map(nameOf).map(esc).join(', ')}</b></p>
-    <p style="margin:4px 0 0;font-size:18px">${UC?'Hasło drużyny':'Hasło'}: <b>${esc(res.w)}</b>${res.c?' ('+esc(res.c)+')':''}</p>${UC?`<p style="margin:4px 0 0;font-size:18px">Hasło undercovera: <b>${esc(res.w2)}</b></p>`:''}
+    ${res.mode==='numbers'?`<p style="margin:4px 0 0;font-size:18px">Pytanie: <b>${esc(res.q)}</b></p><p style="margin:4px 0 0;font-size:18px">Przedział impostora: <b>${esc(res.range)}</b></p>
+    <div class="tiles" style="margin-top:12px">${V.players.filter(p=>V.inGame.includes(p.id)).map(p=>`<div class="tile" style="${imp.includes(p.id)?'border-color:#fff;background:rgba(0,0,0,.25);color:#fff':''}"><span class="tn">${esc(p.ans??'—')}</span><span>${esc(p.name)}</span></div>`).join('')}</div>`:
+    `<p style="margin:4px 0 0;font-size:18px">${UC?'Hasło drużyny':'Hasło'}: <b>${esc(res.w)}</b>${res.c?' ('+esc(res.c)+')':''}</p>`}${UC?`<p style="margin:4px 0 0;font-size:18px">Hasło undercovera: <b>${esc(res.w2)}</b></p>`:''}
   </section>
   ${res.guess?'':`  <section class="box"><h2 style="font-size:22px">Głosy</h2>
     ${Object.keys(t).length?V.inGame.filter(id=>t[id]).sort((a,b)=>t[b]-t[a]).map(id=>`<div><div class="row" style="justify-content:space-between"><span style="flex:0 1 auto">${esc(nameOf(id))}${imp.includes(id)?' <span class="tag r">'+T.toLowerCase()+'</span>':''}</span><span class="mut" style="flex:0 0 auto">${t[id]}</span></div><div class="bar" style="width:${t[id]/max*100}%"></div></div>`).join(''):'<p class="mut" style="margin:0">Nikt nie zagłosował.</p>'}
-    ${isHost()&&res.caught&&!res.guessed?`<button id="guessed">Złapany ${T.toLowerCase()} odgadł hasło drużyny (+2 pkt)</button>`:''}
+    ${isHost()&&res.caught&&!res.guessed?`<button id="guessed">${res.mode==='numbers'?'Złapany impostor odgadł pytanie (+2 pkt)':'Złapany '+T.toLowerCase()+' odgadł hasło drużyny (+2 pkt)'}</button>`:''}
   </section>
 `}
   <section class="box"><h2 style="font-size:22px">Ranking</h2>${vPlayers(false)}
@@ -435,7 +520,7 @@ function render(){
   if(!V){app.innerHTML=vHome();$('#topr').innerHTML=role?`<button class="x" id="leave">Anuluj</button>`:''}
   else{
     if(V.round!==seenRound){seenRound=V.round;revealed=false}
-    app.innerHTML=(wasOnline===false&&!status?`<div class="box"><p style="margin:0">Brak połączenia z serwerem gry – łączę ponownie…</p></div>`:'')+(status?`<div class="box"><p style="margin:0">${esc(status)}</p></div>`:'')+(({lobby:vLobby,play:vPlay,vote:vVote,reveal:vReveal}[V.status]||vLobby)());
+    app.innerHTML=(wasOnline===false&&!status?`<div class="box"><p style="margin:0">Brak połączenia z serwerem gry – łączę ponownie…</p></div>`:'')+(status?`<div class="box"><p style="margin:0">${esc(status)}</p></div>`:'')+(({lobby:vLobby,play:V.mode==='numbers'?vNumPlay:vPlay,vote:V.mode==='numbers'?vNumVote:vVote,reveal:vReveal}[V.status]||vLobby)());
     $('#topr').innerHTML=`Pokój <b>${esc(code)}</b> · <button class="x" id="leave">${isHost()?'Zakończ grę':'Wyjdź'}</button>`;
   }
   if(keep){const el=document.getElementById(keep.id);if(el&&!el.disabled){if(el.tagName!=='SELECT'&&el.type!=='checkbox'&&keep.v!=null)el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
@@ -461,11 +546,13 @@ document.addEventListener('click',async e=>{
   else if(b.id==='guessed')impGuessed();
   else if(b.id==='card'){revealed=!revealed;render()}
   else if(b.id==='send')sendClue();
+  else if(b.id==='sendna')sendAns();
   else if(b.id==='guess')sendGuess();
   else if(b.dataset.vote){if(isHost())setVote(myId,b.dataset.vote);else send({t:'vote',target:b.dataset.vote})}
   else if(b.dataset.kick&&isHost()){const id=b.dataset.kick;pub(base+'/p/'+id,{t:'kicked'});pub(base+'/p/'+id,null,true);S.players=S.players.filter(p=>p.id!==id);commit()}
 });
 function sendGuess(){const el=$('#cl'),v=el.value.trim().slice(0,40);if(!v)return toast('Wpisz swój strzał.');el.value='';if(isHost())impGuess(myId,v);else send({t:'guess',text:v})}
+function sendAns(){const el=$('#na'),v=el.value.trim();if(!NUM(v))return toast('Wpisz liczbę, np. 7 albo 2,5.');el.value='';if(isHost())setAnswer(myId,v);else send({t:'answer',value:v})}
 function sendClue(){
   const el=$('#cl'),v=el.value.trim().slice(0,40);if(!v)return;el.value='';
   if(isHost())addClue(myId,v);else send({t:'clue',text:v});
@@ -475,7 +562,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='mode'){s.mode=e.target.value;if(!catsFor(s.mode).includes(s.cat))s.cat='Losowa'}else if(e.target.id==='cat')s.cat=e.target.value;else if(e.target.id==='imp')s.imp=+e.target.value;else if(e.target.id==='hint')s.hint=e.target.checked;else if(e.target.id==='cw')s.custom=e.target.value.slice(0,2000);else return;
   commit();
 });
-document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='cl'){e.preventDefault();sendClue()}else if(e.target.id==='gs'){e.preventDefault();sendGuess()}else if(e.target.id==='jc')$('#join').click();else if(e.target.id==='nm')(urlCode()?$('#join'):$('#create')).click()});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='cl'){e.preventDefault();sendClue()}else if(e.target.id==='na'){e.preventDefault();sendAns()}else if(e.target.id==='gs'){e.preventDefault();sendGuess()}else if(e.target.id==='jc')$('#join').click();else if(e.target.id==='nm')(urlCode()?$('#join'):$('#create')).click()});
 window.addEventListener('beforeunload',e=>{if(isHost()&&S&&S.players.length>1){e.preventDefault();e.returnValue=''}});
 
 /* ================= START ================= */
