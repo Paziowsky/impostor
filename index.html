@@ -156,7 +156,7 @@ function showResults(){
 }
 const norm=x=>String(x||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 function impGuess(id,text){
-  if((S.status!=='play'&&S.status!=='vote')||!S.imp.includes(id))return;
+  if(S.status!=='play'||id!==curTurn()||!S.imp.includes(id))return;
   const g=String(text||'').trim().slice(0,40);if(!g)return;
   const ok=norm(g)===norm(S.w);
   if(ok)S.imp.forEach(x=>{const p=P(x);if(p)p.score=(p.score||0)+2});
@@ -316,9 +316,9 @@ function myCard(){
   }<small style="opacity:.6">Dotknij, by ukryć</small></div></button>`;
 }
 function guessBox(){
-  if(!V.card||!V.card.inGame||!V.card.imp)return '';
+  if(!V.card||!V.card.inGame||!V.card.imp||V.status!=='play'||V.turn!==V.me)return '';
   return `<section class="box" style="border-color:var(--red);box-shadow:6px 6px 0 var(--red)"><h2 style="font-size:22px">Znasz hasło?</h2>
-    <p style="margin:0">Zgadnij w dowolnej chwili. Trafisz – wygrywasz rundę bez głosowania (+2 pkt). Pomyłka – wygrywa drużyna.</p>
+    <p style="margin:0">Twoja tura: zamiast skojarzenia możesz zgadnąć hasło. Trafisz – runda kończy się bez głosowania i dostajesz +2 pkt. Pomyłka – wygrywa drużyna.</p>
     <div class="row"><input id="gs" maxlength="40" placeholder="Twój strzał" autocomplete="off"><button class="pri" id="guess" style="flex:0 0 auto">Zgaduję</button></div></section>`;
 }
 function vPlay(){
@@ -333,7 +333,7 @@ function vPlay(){
 }
 function vVote(){
   const voters=V.players.filter(p=>V.inGame.includes(p.id)),done=voters.filter(p=>p.voted).length,my=V.myVote;
-  return `<section style="display:grid;gap:10px">${myCard()}</section>${revealed?guessBox():''}
+  return `<section style="display:grid;gap:10px">${myCard()}</section>
   <section class="box"><h1 style="font-size:clamp(28px,7vw,40px)">Kto jest impostorem?</h1>
     ${V.inGame.includes(V.me)?`<div style="display:grid;gap:8px">${V.inGame.filter(id=>id!==V.me).map(id=>`<button class="vote ${my===id?'sel':''}" data-vote="${esc(id)}"><span>${esc(nameOf(id))}</span><span>${my===id?'twój głos':''}</span></button>`).join('')}</div>
     <p class="mut" style="margin:0">Wyniki pokażą się same, gdy wszyscy zagłosują. Do tego czasu możesz zmienić głos.</p>`:'<p class="mut">Obserwujesz tę rundę.</p>'}
