@@ -107,6 +107,7 @@ input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
 .pbar b{font-family:"Archivo Black",sans-serif;font-size:34px;line-height:1}.pbar span{font-size:14px;font-weight:700}
 .p1{background:#e0a800;animation-delay:.5s}.p2{background:#8a8f98;animation-delay:.2s}.p3{background:#b0602a;animation-delay:.8s}
 @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.qr{width:180px;height:180px;image-rendering:pixelated;border-radius:12px;border:2px solid var(--ink);background:#fff;justify-self:center;margin:0 auto}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:20}
 .toggle{display:flex;align-items:center;gap:10px;font-size:15px}.toggle input{width:22px;min-height:22px;accent-color:var(--red)}
 </style>
@@ -114,6 +115,7 @@ input::placeholder,textarea::placeholder{color:var(--mut);opacity:1}
 <main class="wrap" id="app"><div class="box"><p class="mut" style="margin:0">Wczytywanie gry…</p></div></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -300,6 +302,7 @@ function viewFor(id){
 function commit(){
   S.touched=Date.now();
   S.seq=(S.seq||0)+1;LS.set('imp_host',JSON.stringify(S));
+  pub(base+'/s',{seq:S.seq,S:packS(S)},true);
   S.players.forEach(p=>{if(p.id!==myId)pub(base+'/p/'+p.id,{t:'state',seq:S.seq,s:viewFor(p.id)},true)});
   V=viewFor(myId);render();
 }
@@ -433,38 +436,57 @@ const waitOnline=(ms=10000)=>new Promise(r=>{const t0=Date.now(),i=setInterval((
 const every=(f,ms)=>timers.push(setInterval(f,ms));
 let myName='';
 
-async function roomAlive(c){
-  return new Promise(r=>{const t=PFX+c+'/meta';let alive=false;const prev=onMsg;
-    onMsg=(tp,d)=>{if(tp===t&&d&&d.alive&&Date.now()-(d.ts||0)<60000)alive=true};sub(t);
-    setTimeout(()=>{subs.delete(t);mq.forEach(x=>{try{x.unsubscribe(t)}catch(e){}});onMsg=prev;r(alive)},2500)});
+function metaInfo(c){
+  return new Promise(r=>{const t=PFX+c+'/meta';let m=null;const prev=onMsg;
+    onMsg=(tp,d)=>{if(tp===t&&d&&d.alive&&Date.now()-(d.ts||0)<60000)m=d};sub(t);
+    setTimeout(()=>{subs.delete(t);mq.forEach(x=>{try{x.unsubscribe(t)}catch(e){}});onMsg=prev;r(m)},2500)});
+}
+const roomAlive=async c=>!!(await metaInfo(c));
+const packS=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const unpackS=s=>{try{return JSON.parse(decodeURIComponent(escape(atob(s))))}catch(e){return null}};
+let lastFull=null,handing=false;
+function becomeHost(full){
+  timers.forEach(clearInterval);timers=[];unsubAll();
+  role='host';status='';S=full;S.hostId=myId;handing=false;
+  let me=P(myId);if(!me){me={id:myId,name:myName,av:myAv,score:0};S.players.push(me)}me.name=myName;me.av=myAv;me.on=true;
+  const now=Date.now();S.players.forEach(p=>{if(p.id!==myId)p.seen=now});
+  LS.set('imp_join',null);
+  onMsg=(t,d)=>{
+    if(t===base+'/h'&&d&&d.from)onHostMsg(d);
+    else if(t===base+'/meta'&&d&&d.alive&&d.hostId&&d.hostId!==myId&&Date.now()-(d.ts||0)<15000&&d.hostId<myId){toast('Prowadzenie przejął ktoś inny.');LS.set('imp_host',null);const n=myName;timers.forEach(clearInterval);timers=[];unsubAll();joinRoom(code,n)}
+  };
+  sub(base+'/h');sub(base+'/meta');
+  const beat=()=>pub(base+'/meta',{alive:1,ts:Date.now(),hostId:myId},true);beat();
+  every(()=>{beat();let ch=false;const t=Date.now();S.players.forEach(p=>{if(p.id!==myId&&p.on&&t-(p.seen||0)>25000){p.on=false;ch=true}});if(ch)commit()},8000);
+  wake();commit();
 }
 async function hostRoom(c,name,restore){
   netStart();myName=name;role='host';status='Łączenie z serwerem gry…';render();
   if(!await waitOnline()){status='Nie mogę połączyć się z serwerem gry. Sprawdź internet – ponawiam w tle…';render();await waitOnline(60000)}
   if(role!=='host')return;
-  if(!restore){let tries=0;while(await roomAlive(c)&&tries++<5)c=newCode()}
-  code=c;base=PFX+c;status='';
-  S=restore||newState(c,name);const me=P(myId);if(me){me.name=name;me.av=myAv}
-  S.players.forEach(p=>{if(p.id!==myId)p.seen=p.seen||0});
-  LS.set('imp_join',null);
-  onMsg=(t,d)=>{if(t===base+'/h'&&d&&d.from)onHostMsg(d)};
-  sub(base+'/h');
-  const beat=()=>pub(base+'/meta',{alive:1,ts:Date.now()},true);beat();
-  every(()=>{beat();let ch=false;const now=Date.now();S.players.forEach(p=>{if(p.id!==myId&&p.on&&now-(p.seen||0)>25000){p.on=false;ch=true}});if(ch)commit()},8000);
-  commit();
+  if(restore){const m=await metaInfo(c);if(m&&m.hostId&&m.hostId!==myId){LS.set('imp_host',null);toast('Grę prowadzi teraz ktoś inny – dołączasz jako gracz.');role=null;joinRoom(c,name);return}}
+  else{let tries=0;while(await roomAlive(c)&&tries++<5)c=newCode()}
+  code=c;base=PFX+c;
+  becomeHost(restore||newState(c,name));
+}
+function maybePromote(){
+  if(role!=='client'||!lastFull||lastFull.hostId!==myId)return;
+  toast('Przejmujesz prowadzenie gry 👑');becomeHost(JSON.parse(JSON.stringify(lastFull)));
 }
 async function joinRoom(c,name){
-  netStart();myName=name;role='client';code=c;base=PFX+c;joinedOk=false;lastSeq=0;metaOk=false;hostSeen=0;V=null;
+  netStart();myName=name;role='client';code=c;base=PFX+c;joinedOk=false;lastSeq=0;metaOk=false;hostSeen=0;V=null;lastFull=null;
   status='Łączenie z pokojem '+c+'…';render();
   onMsg=(t,d)=>{
     if(t===base+'/meta'){if(d&&d.alive&&Date.now()-(d.ts||0)<60000){metaOk=true;hostSeen=Date.now()}else if(d===null&&joinedOk){toast('Gospodarz zakończył grę.');reset()}}
+    else if(t===base+'/s'&&d&&d.S){if(!lastFull||d.seq>=(lastFull.seq||0)){const f=unpackS(d.S);if(f){lastFull=f;maybePromote()}}}
     else if(t===base+'/p/'+myId&&d){
-      if(d.t==='state'){if(d.seq<lastSeq&&lastSeq-d.seq<1e6)return;lastSeq=d.seq;V=d.s;joinedOk=true;hostSeen=Date.now();if(status)status='';LS.set('imp_join',JSON.stringify({c,name}));render()}
+      if(d.t==='state'){if(d.seq<lastSeq&&lastSeq-d.seq<1e6)return;lastSeq=d.seq;V=d.s;joinedOk=true;hostSeen=Date.now();if(status)status='';LS.set('imp_join',JSON.stringify({c,name}));render();maybePromote()}
       else if(d.t==='kicked'){toast('Gospodarz usunął cię z pokoju.');reset()}
       else if(d.t==='end'){toast('Gospodarz zakończył grę.');reset()}
     }
   };
-  sub(base+'/meta');sub(base+'/p/'+myId);
+  sub(base+'/meta');sub(base+'/p/'+myId);sub(base+'/s');
+  wake();
   if(!await waitOnline()){status='Nie mogę połączyć się z serwerem gry. Sprawdź internet – ponawiam w tle…';render()}
   send({t:'hello',name,av:myAv});
   const t0=Date.now();
@@ -473,16 +495,41 @@ async function joinRoom(c,name){
     send(joinedOk?{t:'ping'}:{t:'hello',name,av:myAv});
     const now=Date.now();
     if(!joinedOk&&now-t0>15000){if(!metaOk){toast('Nie ma pokoju '+c+' albo gospodarz zamknął stronę.');reset();return}status='Pokój istnieje – czekam na odpowiedź gospodarza…';render()}
-    else if(joinedOk){const off=now-hostSeen>30000,msg='Gospodarz jest offline – czekam, aż wróci…';if(off&&status!==msg){status=msg;render()}else if(!off&&status===msg){status='';render()}}
+    else if(joinedOk){
+      const off=now-hostSeen;
+      if(off>25000&&lastFull){
+        const cand=lastFull.players.filter(p=>p.id!==lastFull.hostId).map(p=>p.id),k=Math.floor((off-25000)/15000),next=cand[k%Math.max(1,cand.length)];
+        if(next===myId){lastFull.hostId=myId;maybePromote();return}
+        const msg='Gospodarz jest offline – prowadzenie przejmie '+(lastFull.players.find(p=>p.id===next)?.name||'ktoś')+'…';
+        if(status!==msg){status=msg;render()}
+      }else if(status.startsWith('Gospodarz jest offline')){status='';render()}
+    }
   },5000);
 }
+function giveHost(id,andLeave){
+  if(role!=='host'||!P(id)||id===myId)return;
+  handing=true;S.hostId=id;
+  if(andLeave){S.players=S.players.filter(p=>p.id!==myId)}
+  commit();timers.forEach(clearInterval);timers=[];unsubAll();onMsg=null;LS.set('imp_host',null);
+  const n=myName,c=code;
+  setTimeout(()=>{if(andLeave){role=null;code=null;V=null;S=null;status='';render();toast('Prowadzenie przekazane – wyszedłeś z gry.')}else{S=null;role=null;joinRoom(c,n);toast('Przekazałeś prowadzenie gry.')}},500);
+}
+let wl=null;
+async function wake(){try{if(role&&'wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')wake()});
 function reset(){
-  const r=role;role=null;code=null;V=null;S=null;status='';
+  const r=role;role=null;code=null;V=null;S=null;status='';lastFull=null;leaveAsk=false;
   timers.forEach(clearInterval);timers=[];unsubAll();onMsg=null;
+  try{wl&&wl.release()}catch(e){}wl=null;
   if(r==='client')LS.set('imp_join',null);render();
 }
+let leaveAsk=false;
+function nextHostId(){const o=S.players.filter(p=>p.id!==myId&&p.on);return (o[0]||S.players.find(p=>p.id!==myId)||{}).id}
 function leave(){
-  if(role==='host'){S.players.forEach(p=>{if(p.id!==myId){pub(base+'/p/'+p.id,{t:'end'});pub(base+'/p/'+p.id,null,true)}});pub(base+'/meta',null,true);LS.set('imp_host',null);setTimeout(reset,400)}
+  if(role==='host'){
+    if(!leaveAsk&&S.players.length>1){leaveAsk=true;render();window.scrollTo(0,0);return}
+    leaveAsk=false;S.players.forEach(p=>{if(p.id!==myId){pub(base+'/p/'+p.id,{t:'end'});pub(base+'/p/'+p.id,null,true)}});pub(base+'/meta',null,true);pub(base+'/s',null,true);LS.set('imp_host',null);setTimeout(reset,400)
+  }
   else{send({t:'bye'});LS.set('imp_join',null);setTimeout(reset,400)}
 }
 const send=o=>{if(role!=='client'||!base)return;if(!online()){toast('Brak połączenia z serwerem gry.');return}pub(base+'/h',{...o,from:myId})};
@@ -528,6 +575,7 @@ function vPlayers(showClues){
     ${!p.gone&&!p.on?'<span class="tag">offline</span>':''}
     ${!showClues&&V.status!=='lobby'&&!V.inGame.includes(p.id)&&!p.gone?'<span class="tag">czeka</span>':''}
     <span class="mut" style="white-space:nowrap">${p.score||0} pkt</span>
+    ${isHost()&&p.id!==V.me&&!p.gone&&!showClues&&p.on?`<button class="x" data-give="${esc(p.id)}" aria-label="Przekaż prowadzenie" title="Przekaż prowadzenie">👑</button>`:''}
     ${isHost()&&p.id!==V.me&&!p.gone?`<button class="x" data-kick="${esc(p.id)}" aria-label="Usuń gracza">usuń</button>`:''}
   </li>`).join('')}</ul>`;
 }
@@ -537,6 +585,7 @@ function vLobby(){
   return `<section class="box" style="text-align:center">
     <span class="mut">Kod pokoju – wyślij znajomym link albo kod</span>
     <div class="code">${esc(code)}</div>
+    ${qrImg()}<span class="mut" style="font-size:14px">Zeskanuj aparatem w telefonie, żeby dołączyć</span>
     <div class="row" style="justify-content:center"><button id="copy" style="flex:0 1 auto">Kopiuj link do pokoju</button></div>
   </section>
   <section class="box"><div class="row" style="justify-content:space-between"><h2 style="font-size:22px;flex:0 1 auto">Gracze (${on})</h2>${V.round?`<span class="mut" style="flex:0 1 auto">po ${V.round} rundach</span>`:''}</div>
@@ -647,6 +696,20 @@ function vReveal(){
     :isHost()?`<div class="row"><button class="pri" id="again">Następna runda</button><button id="tolobby">Zmień ustawienia</button></div>`:'<p class="mut" style="margin:0">Gospodarz zaraz zacznie kolejną rundę.</p>'}
   </section>`;
 }
+function leaveBox(){
+  const n=nextHostId();
+  return `<section class="box turn"><h2 style="font-size:22px">Wychodzisz z gry?</h2>
+    <p style="margin:0">Jesteś gospodarzem. Możesz przekazać prowadzenie – gra toczy się dalej z punktami – albo zakończyć ją dla wszystkich.</p>
+    ${n?`<button class="pri" id="handleave">Przekaż prowadzenie: ${avOf(n)}${esc(nameOf(n))} i wyjdź</button>`:''}
+    <div class="row"><button id="endall">Zakończ grę dla wszystkich</button><button id="cancelleave">Zostaję</button></div>
+  </section>`;
+}
+let qrUrl='',qrFor='';
+function qrImg(){
+  const link=shareLink();
+  if(qrFor!==link){qrFor=link;qrUrl='';try{if(typeof qrcode!=='undefined'){const q=qrcode(0,'M');q.addData(link);q.make();qrUrl=q.createDataURL(6,2)}}catch(e){}}
+  return qrUrl?`<img class="qr" src="${qrUrl}" alt="Kod QR z linkiem do pokoju ${esc(code)}">`:'';
+}
 function vSuspense(){
   const UC=V.result&&V.result.mode==='undercover';
   return `<section class="box sus"><div class="drum">🥁</div><h1 style="font-size:clamp(28px,8vw,42px)">${UC?'Undercoverem':'Impostorem'} jest…</h1><div class="dots"><i></i><i></i><i></i></div></section>`;
@@ -680,8 +743,8 @@ function render(){
     app.className='wrap'+(enterNext?' enter':'')+(!sus&&V.status==='reveal'&&popNext?' popres':'');
     if(!sus&&V.status==='reveal'&&enterNext)popNext=false;
     enterNext=false;
-    app.innerHTML=(wasOnline===false&&!status?`<div class="box"><p style="margin:0">Brak połączenia z serwerem gry – łączę ponownie…</p></div>`:'')+(status?`<div class="box"><p style="margin:0">${esc(status)}</p></div>`:'')+((sus?vSuspense():({lobby:vLobby,play:V.mode==='numbers'?vNumPlay:vPlay,vote:V.mode==='numbers'?vNumVote:vVote,reveal:vReveal,podium:vPodium}[V.status]||vLobby)()));
-    $('#topr').innerHTML=`<button class="x" id="snd" aria-label="Dźwięk">${sndOn()?'🔔':'🔕'}</button> Pokój <b>${esc(code)}</b> · <button class="x" id="leave">${isHost()?'Zakończ grę':'Wyjdź'}</button>`;
+    app.innerHTML=(leaveAsk&&isHost()?leaveBox():'')+(wasOnline===false&&!status?`<div class="box"><p style="margin:0">Brak połączenia z serwerem gry – łączę ponownie…</p></div>`:'')+(status?`<div class="box"><p style="margin:0">${esc(status)}</p></div>`:'')+((sus?vSuspense():({lobby:vLobby,play:V.mode==='numbers'?vNumPlay:vPlay,vote:V.mode==='numbers'?vNumVote:vVote,reveal:vReveal,podium:vPodium}[V.status]||vLobby)()));
+    $('#topr').innerHTML=`<button class="x" id="snd" aria-label="Dźwięk">${sndOn()?'🔔':'🔕'}</button> Pokój <b>${esc(code)}</b> · <button class="x" id="leave">Wyjdź</button>`;
   }
   if(keep){const el=document.getElementById(keep.id);if(el&&!el.disabled){if(el.tagName!=='SELECT'&&el.type!=='checkbox'&&keep.v!=null)el.value=keep.v;el.focus();try{el.setSelectionRange(keep.s,keep.e)}catch(e){}}}
 }
@@ -704,6 +767,10 @@ document.addEventListener('click',async e=>{
   if(b.id==='create'){const n=nick();if(n&&peerOk())hostRoom(newCode(),n)}
   else if(b.id==='join'){const n=nick(),c=($('#jc').value||'').trim().toUpperCase();if(!n)return;if(!/^[A-Z]{4}$/.test(c))return toast('Kod ma 4 litery.');if(peerOk())joinRoom(c,n)}
   else if(b.id==='leave')leave();
+  else if(b.id==='handleave'&&isHost())giveHost(nextHostId(),true);
+  else if(b.id==='endall'&&isHost()){leaveAsk=true;leave()}
+  else if(b.id==='cancelleave'){leaveAsk=false;render()}
+  else if(b.dataset.give&&isHost())giveHost(b.dataset.give,false);
   else if(b.id==='copy'){try{await navigator.clipboard.writeText(shareLink());toast('Skopiowano link do pokoju')}catch(err){toast(shareLink())}}
   else if(b.id==='start'||b.id==='again')startRound();
   else if(b.id==='tolobby'){S.status='lobby';commit()}
