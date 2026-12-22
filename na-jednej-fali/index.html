@@ -85,6 +85,8 @@ details summary{cursor:pointer;font-weight:700;min-height:32px}details ol{margin
 <script>
 {
 const $=s=>document.querySelector(s);
+/* statystyki GoatCounter: tylko nazwa zdarzenia, bez pseudonimów, słów i kodów pokoi */
+const stat=(e,once)=>{try{if(once&&stat[e])return;stat[e]=1;window.goatcounter.count({path:'Fala: '+e,title:'Fala: '+e,referrer:'',event:true,no_session:true})}catch(x){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 
@@ -181,17 +183,18 @@ function startGame(){
   if(S.players.filter(p=>p.on).length<2)return toast('Potrzeba co najmniej 2 graczy.');
   if(!pool().length)return toast('Dodaj własne skale, każda w nowej linii, np. zimne / gorące.');
   S.players=S.players.map(p=>[Math.random(),p]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-  S.players.forEach(p=>{p.score=0;p.gave=0;p.gR=p.pR=-1});S.round=0;startRound();
+  S.players.forEach(p=>{p.score=0;p.gave=0;p.gR=p.pR=-1});S.round=0;stat('gra rozpoczęta');stat('graczy '+S.players.filter(p=>p.on).length);startRound();
 }
 function startRound(keep){
   const on=S.players.filter(p=>p.on);
   if(on.length<2){S.status='lobby';toast('Za mało graczy, wracamy do pokoju.');return commit()}
-  if(!keep&&left()<=0){S.status='podium';return commit()}
+  if(!keep&&left()<=0)return podium();
   const min=Math.min(...on.map(p=>p.gave||0)),g=(keep&&on.find(p=>p.id===keep))||on.find(p=>(p.gave||0)===min);
   const pair=drawPair();if(!pair){S.status='lobby';return commit()}
   Object.assign(S,{status:'clue',round:S.round+(keep?0:1),giver:g.id,pair,target:6+rnd(89),clue:'',swaps:2});
   S.players.forEach(p=>{p.gR=p.pR=-1});commit();
 }
+function podium(){S.status='podium';stat('gra skończona');commit()}
 function swapPair(id){if(S.status!=='clue'||id!==S.giver||S.swaps<1)return;S.pair=drawPair();S.swaps--;commit()}
 function setClue(id,v){
   v=String(v||'').trim().slice(0,40);if(S.status!=='clue'||id!==S.giver||clueErr(v,S.pair))return;
@@ -291,12 +294,12 @@ function becomeHost(full){
 }
 async function hostRoom(c,name,restore){
   netStart();myName=name;role='host';status='Łączę z serwerem gry…';render();
-  if(!await waitOnline()){status=NOCON;render();while(role==='host'&&!await waitOnline(60000));}
+  if(!await waitOnline()){stat('brak połączenia',1);status=NOCON;render();while(role==='host'&&!await waitOnline(60000));}
   if(role!=='host')return;
   if(restore){const m=await metaInfo(c);if(m&&m.hostId&&m.hostId!==myId){LS.set('fala_host',null);toast('Grę prowadzi teraz ktoś inny. Dołączasz jako gracz.');return joinRoom(c,name)}}
   else{let tries=0;while(await metaInfo(c)&&tries++<5)c=newCode()}
   if(role!=='host')return;
-  code=c;base=PFX+c;becomeHost(restore||newState(c,name));
+  code=c;base=PFX+c;if(!restore)stat('pokój założony');becomeHost(restore||newState(c,name));
 }
 function maybePromote(){
   if(role!=='client'||!lastFull||lastFull.hostId!==myId)return;
@@ -316,7 +319,7 @@ async function joinRoom(c,name){
     }
   };
   sub(base+'/meta');sub(base+'/p/'+myId);sub(base+'/s');wake();
-  if(!await waitOnline()){status=NOCON;render()}
+  if(!await waitOnline()){stat('brak połączenia',1);status=NOCON;render()}
   if(role!=='client'||code!==c)return;
   send({t:'hello',name,av:myAv});const t0=Date.now();
   every(()=>{
@@ -527,7 +530,7 @@ const BTN={
   snd(){LS.set('imp_snd',sndOn()?'0':'1');ding([659]);render()},
   sendcl:sendClue,swap(){$('#cl').value='';act({t:'swap'},()=>swapPair(myId))},sendg(){act({t:'guess',pos:myPos},()=>setGuess(myId,myPos))},undo(){act({t:'undo'},()=>undoGuess(myId))}
 };
-const HOST={start:startGame,next(){startRound()},finish(){S.status='podium';commit()},tolobby(){S.status='lobby';commit()},skip:skipGiver,force(){if(S.status==='guess')reveal()}};
+const HOST={start:startGame,next(){startRound()},finish:podium,tolobby(){S.status='lobby';commit()},skip:skipGiver,force(){if(S.status==='guess')reveal()}};
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.av){myAv=avOk(d.av);LS.set('imp_av',myAv);render()}
@@ -560,5 +563,6 @@ if(typeof mqtt!=='undefined'){
 }else toast('Nie wczytał się moduł połączenia. Sprawdź internet i odśwież stronę.');
 }
 </script>
+<script data-goatcounter="https://paziowsky.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

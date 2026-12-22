@@ -179,6 +179,8 @@ input,select,textarea{min-height:42px}button{min-height:42px}
 <script>
 {
 const $=s=>document.querySelector(s);
+/* statystyki GoatCounter: tylko nazwa zdarzenia, bez pseudonimów, słów i kodów pokoi */
+const stat=(e,once)=>{try{if(once&&stat[e])return;stat[e]=1;window.goatcounter.count({path:'Impostor: '+e,title:'Impostor: '+e,referrer:'',event:true,no_session:true})}catch(x){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const WORDS={
@@ -518,7 +520,7 @@ function impGuess(id,text){
   S.status='reveal';S.result={tally:{},guess:ok?'right':'wrong',by:id,text:g};checkOver();commit();
 }
 function impGuessed(){S.imp.forEach(id=>{const p=P(id);if(p)p.score=(p.score||0)+2});S.result={...S.result,guessed:true};checkOver();commit()}
-function checkOver(){const t=+S.settings.target||0;S.over=t>0&&S.players.some(p=>(p.score||0)>=t)}
+function checkOver(){const t=+S.settings.target||0,was=S.over;S.over=t>0&&S.players.some(p=>(p.score||0)>=t);if(S.over&&!was&&S.status==='reveal')stat('gra skończona')}
 function newGame(){S.players.forEach(p=>p.score=0);Object.assign(S,{status:'lobby',round:0,over:false,result:null});commit()}
 
 /* ================= SIEĆ (publiczne serwery MQTT przez WebSocket) ================= */
@@ -574,12 +576,12 @@ function becomeHost(full){
 }
 async function hostRoom(c,name,restore){
   netStart();myName=name;role='host';status='Łączenie z serwerem gry…';render();
-  if(!await waitOnline()){status='Nie mogę połączyć się z serwerem gry. Sprawdź internet – ponawiam w tle…';render();await waitOnline(60000)}
+  if(!await waitOnline()){stat('brak połączenia',1);status='Nie mogę połączyć się z serwerem gry. Sprawdź internet – ponawiam w tle…';render();await waitOnline(60000)}
   if(role!=='host')return;
   if(restore){const m=await metaInfo(c);if(m&&m.hostId&&m.hostId!==myId){LS.set('imp_host',null);toast('Grę prowadzi teraz ktoś inny – dołączasz jako gracz.');role=null;joinRoom(c,name);return}}
   else{let tries=0;while(await roomAlive(c)&&tries++<5)c=newCode()}
   code=c;base=PFX+c;
-  becomeHost(restore||newState(c,name));
+  if(!restore)stat('pokój założony');becomeHost(restore||newState(c,name));
 }
 function maybePromote(){
   if(role!=='client'||!lastFull||lastFull.hostId!==myId)return;
@@ -599,7 +601,7 @@ async function joinRoom(c,name){
   };
   sub(base+'/meta');sub(base+'/p/'+myId);sub(base+'/s');
   wake();
-  if(!await waitOnline()){status='Nie mogę połączyć się z serwerem gry. Sprawdź internet – ponawiam w tle…';render()}
+  if(!await waitOnline()){stat('brak połączenia',1);status='Nie mogę połączyć się z serwerem gry. Sprawdź internet – ponawiam w tle…';render()}
   send({t:'hello',name,av:myAv});
   const t0=Date.now();
   every(()=>{
@@ -886,7 +888,7 @@ document.addEventListener('click',async e=>{
   else if(b.id==='cancelleave'){leaveAsk=false;render()}
   else if(b.dataset.give&&isHost())giveHost(b.dataset.give,false);
   else if(b.id==='copy'){try{await navigator.clipboard.writeText(shareLink());toast('Skopiowano link do pokoju')}catch(err){toast(shareLink())}}
-  else if(b.id==='start'||b.id==='again')startRound();
+  else if(b.id==='start'||b.id==='again'){const r=S.round;startRound();if(!r&&S.round===1){stat('gra rozpoczęta');stat('graczy '+S.players.filter(p=>p.on).length);}}
   else if(b.id==='tolobby'){S.status='lobby';commit()}
   else if(b.id==='tovote'){S.status='vote';S.deciding=false;commit()}
   else if(b.id==='skip'&&isHost()&&!S.deciding)advanceTurn();
@@ -930,5 +932,6 @@ if(typeof mqtt!=='undefined'){
 }else{$('#app').insertAdjacentHTML('afterbegin','<div class="box"><p style="margin:0">Nie udało się wczytać biblioteki sieciowej. Sprawdź internet i odśwież stronę.</p></div>')}
 }
 </script>
+<script data-goatcounter="https://paziowsky.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

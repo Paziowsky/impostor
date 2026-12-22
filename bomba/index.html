@@ -80,6 +80,8 @@ a{color:inherit}.fine{font-size:14px}
 <script>
 {
 const $=s=>document.querySelector(s);
+/* statystyki GoatCounter: tylko nazwa zdarzenia, bez pseudonimów, słów i kodów pokoi */
+const stat=(e,once)=>{try{if(once&&stat[e])return;stat[e]=1;window.goatcounter.count({path:'Bomba: '+e,title:'Bomba: '+e,referrer:'',event:true,no_session:true})}catch(x){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 
@@ -162,7 +164,7 @@ function startGame(){
   if(!D)return toast('Jeszcze wczytuję słownik. Spróbuj za chwilę.');
   S.players=S.players.map(p=>[Math.random(),p]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   S.players.forEach(p=>Object.assign(p,{lives:p.on?S.settings.lives:0,words:0,last:'',lf:''}));
-  Object.assign(S,{n:0,used:[],boom:null,longest:null,winner:null,turn:alive()[0].id,status:'ready',nextAt:Date.now()+4000});commit();
+  Object.assign(S,{n:0,used:[],boom:null,longest:null,winner:null,turn:alive()[0].id,status:'ready',nextAt:Date.now()+4000});stat('gra rozpoczęta');stat('graczy '+S.players.filter(p=>p.on).length);commit();
 }
 function arm(){const [a,b]=PACE[S.settings.pace]||PACE.normalnie;setBoom(Date.now()+(a+Math.random()*(b-a))*1000)}
 function setBoom(t){S.boomAt=t;S.hotAt=t-3000-Math.random()*3500;S.hot=Date.now()>=S.hotAt}
@@ -186,7 +188,7 @@ function explode(){
   const p=P(S.turn);if(p)p.lives=Math.max(0,p.lives-1);
   S.boom={id:S.turn,frag:S.frag,ex:S.ex||[],out:!p||p.lives<1};S.turn=nextAfter(S.turn);S.status='ready';S.hot=false;S.nextAt=Date.now()+4500;commit();
 }
-function finish(){const a=alive(),w=a[0]||S.players.find(p=>p.lives>0);if(w)w.wins=(w.wins||0)+1;S.winner=w?w.id:null;S.status='end';S.hot=false;commit()}
+function finish(){const a=alive(),w=a[0]||S.players.find(p=>p.lives>0);if(w)w.wins=(w.wins||0)+1;S.winner=w?w.id:null;S.status='end';S.hot=false;stat('gra skończona');commit()}
 function hostTick(){
   if(!S)return;const t=Date.now();
   if(S.status==='play'){if(t>=S.boomAt)explode();else if(!S.hot&&t>=S.hotAt){S.hot=true;commit()}}
@@ -263,12 +265,12 @@ function becomeHost(full){
 }
 async function hostRoom(c,name,restore){
   netStart();myName=name;role='host';status='Łączę z serwerem gry…';render();
-  if(!await waitOnline()){status=NOCON;render();while(role==='host'&&!await waitOnline(60000));}
+  if(!await waitOnline()){stat('brak połączenia',1);status=NOCON;render();while(role==='host'&&!await waitOnline(60000));}
   if(role!=='host')return;
   if(restore){const m=await metaInfo(c);if(m&&m.hostId&&m.hostId!==myId){LS.set('bomba_host',null);toast('Grę prowadzi teraz ktoś inny. Dołączasz jako gracz.');return joinRoom(c,name)}}
   else{let tries=0;while(await metaInfo(c)&&tries++<5)c=newCode()}
   if(role!=='host')return;
-  code=c;base=PFX+c;becomeHost(restore||newState(c,name));
+  code=c;base=PFX+c;if(!restore)stat('pokój założony');becomeHost(restore||newState(c,name));
 }
 function maybePromote(){
   if(role!=='client'||!lastFull||lastFull.hostId!==myId)return;
@@ -290,7 +292,7 @@ async function joinRoom(c,name){
     }
   };
   sub(base+'/meta');sub(base+'/p/'+myId);sub(base+'/s');sub(base+'/t');wake();
-  if(!await waitOnline()){status=NOCON;render()}
+  if(!await waitOnline()){stat('brak połączenia',1);status=NOCON;render()}
   if(role!=='client'||code!==c)return;
   send({t:'hello',name,av:myAv});const t0=Date.now();
   every(()=>{
@@ -483,5 +485,6 @@ if(typeof mqtt!=='undefined'){
 }else toast('Nie wczytał się moduł połączenia. Sprawdź internet i odśwież stronę.');
 }
 </script>
+<script data-goatcounter="https://paziowsky.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
