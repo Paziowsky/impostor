@@ -320,7 +320,7 @@ async function joinRoom(c,name){
     const off=now-hostSeen;
     if(off>25000&&lastFull){
       const o=lastFull.players.filter(p=>p.id!==lastFull.hostId),cand=[...o.filter(p=>p.on),...o.filter(p=>!p.on)].map(p=>p.id),next=cand[Math.floor((off-25000)/15000)%Math.max(1,cand.length)];
-      if(next===myId){lastFull.hostId=myId;return maybePromote()}
+      if(next===myId){const old=lastFull.players.find(p=>p.id===lastFull.hostId);if(old)old.on=false;lastFull.hostId=myId;return maybePromote()}
       const m='Gospodarz jest offline. Prowadzenie przejmie '+nameOf(next)+'…';if(status!==m){status=m;render()}
     }else if(status){status='';render()}
   },5000);
