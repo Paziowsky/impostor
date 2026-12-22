@@ -43,7 +43,7 @@ input::placeholder,textarea::placeholder{color:#6d668f;opacity:1}
 .note{background:#fff;border-radius:12px;padding:12px 14px;margin-top:14px}
 /* tarcza */
 .dial{display:block;width:100%;max-width:480px;margin:0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.dial:focus-visible{outline:none}.dial:focus-visible .kn circle{stroke:var(--sun);stroke-width:5}
+.dial:focus{outline:none}.dial:focus-visible .kn circle{stroke:var(--sun);stroke-width:5}
 .dial.live{touch-action:none;cursor:grab}.dial.live:active{cursor:grabbing}
 .dial .pt{font:800 15px var(--disp);text-anchor:middle;dominant-baseline:central}
 .dial .em{font-size:23px;text-anchor:middle;dominant-baseline:central}
@@ -53,6 +53,7 @@ input::placeholder,textarea::placeholder{color:#6d668f;opacity:1}
 .ends{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:480px;width:100%;margin:0 auto;font-family:var(--disp);font-weight:600;font-size:clamp(14px,4.2vw,18px);line-height:1.2;overflow-wrap:anywhere}
 .ends>:last-child{text-align:right}
 .clue{font-family:var(--disp);font-weight:800;color:var(--sun);font-size:clamp(26px,8vw,40px);line-height:1.1;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+.time{display:flex;align-items:center;gap:10px;max-width:480px;width:100%;margin:0 auto}.time i{flex:1;height:8px;border-radius:9px;background:var(--face);overflow:hidden}.time u{display:block;height:100%;border-radius:9px;background:var(--sun);transition:width .3s linear}.time b{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}.time.low u{background:var(--s3)}.time.low b{color:#ff8fb0}
 .pts{text-align:center}.pts .disp{font-size:clamp(24px,7vw,34px);color:var(--sun)}
 .avs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
 .avb{font-size:24px;padding:0;min-height:44px;border:2px solid transparent;border-radius:12px}
@@ -89,20 +90,29 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 
 /* ================= SKALE: lewy koniec | prawy koniec ================= */
 const SCALES={
-'Na rozgrzewkę':['najgorsze|najlepsze','zimne|gorące','małe|ogromne','tanie|drogie','miękkie|twarde','ciche|głośne','lekkie|ciężkie','powolne|szybkie','stare|nowoczesne','brzydkie|piękne','nudne|ekscytujące','łatwe|trudne','bezpieczne|niebezpieczne','rzadkie|pospolite','suche|mokre','gładkie|szorstkie','okrągłe|kanciaste','smutne|wesołe','kruche|niezniszczalne','proste|skomplikowane','śmierdzi|pachnie','ciemne|jasne'],
-'Jedzenie':['niezdrowe|zdrowe','okropny smak|pyszne','łagodne|piekielnie ostre','słone|słodkie','przekąska|porządny obiad','jedzenie na co dzień|jedzenie od święta','je się rękami|je się sztućcami','zły dodatek do pizzy|idealny dodatek do pizzy','łatwo ugotować|trzeba być szefem kuchni','miękkie w środku|chrupiące','lepsze na zimno|lepsze na ciepło','jadły to nasze babcie|wymysł z internetu','zje to każde dziecko|zje to tylko dorosły','napój na upał|napój na mróz','niezdarnie się to je|elegancko się to je'],
-'Ludzie i praca':['zły zawód|wymarzony zawód','słabo płatna praca|świetnie płatna praca','spokojna praca|stresująca praca','introwertyk|ekstrawertyk','niedoceniany zawód|przeceniany zawód','zła cecha u szefa|dobra cecha u szefa','zła cecha u przyjaciela|dobra cecha u przyjaciela','dziecinne|bardzo dorosłe','niegrzeczne|kulturalne','leniwe|pracowite','nieznana osoba|światowa sława','zły współlokator|idealny współlokator','łatwo się tego nauczyć|zajmuje to całe życie','robi to mało kto|robią to wszyscy','zły nawyk|dobry nawyk'],
-'Życie codzienne':['strata czasu|dobrze spędzony czas','strata pieniędzy|warte każdej złotówki','zbędne w domu|niezbędne w domu','zły prezent|wymarzony prezent','słaba wymówka|świetna wymówka','robisz to rano|robisz to w nocy','przyjemność|przykry obowiązek','drobna wpadka|totalna katastrofa','mały problem|koniec świata','zły pomysł na randkę|świetny pomysł na randkę','relaksujące|wykańczające','robi się to samemu|robi się to w grupie','szybko się psuje|starczy na całe życie','można pożyczyć|nigdy nie pożyczaj','wypada w pracy|zupełnie nie wypada w pracy','nie działa mi to na nerwy|doprowadza do szału'],
-'Świat i natura':['łagodne zwierzę|groźne zwierzę','brzydkie zwierzę|urocze zwierzę','głupie zwierzę|mądre zwierzę','zły zwierzak domowy|idealny zwierzak domowy','zła pogoda|idealna pogoda','miejsce na chwilę|miejsce na całe życie','słabe miejsce na wakacje|raj na wakacje','blisko stąd|na końcu świata','pusto|straszny tłok','dzieło natury|dzieło człowieka','żyje krótko|żyje bardzo długo','zimny kraj|gorący kraj','niebezpieczny sport|bezpieczny sport','lepsze latem|lepsze zimą','można to spotkać w lesie|można to spotkać w mieście'],
-'Kultura i internet':['zły film|arcydzieło','film do płaczu|film do śmiechu','niedoceniane|przereklamowane','obciach|szczyt mody','dla dzieci|tylko dla dorosłych','zapomniane|wszyscy o tym mówią','słaba supermoc|potężna supermoc','czarny charakter|bohater','zła piosenka na wesele|hit każdego wesela','zniknie za rok|przetrwa sto lat','fikcja|rzeczywistość','nie do obejrzenia z rodzicami|idealne na seans z rodzicami','muzyka do snu|muzyka do tańca','boomerskie|bardzo młodzieżowe','w ogóle nie straszne|przerażające','książka lepsza|film lepszy'],
-'Absurdalne':['przegrałoby z gęsią|pokonałoby niedźwiedzia','nie zmieści się w kieszeni|idealne do kieszeni','zły kształt na basen|świetny kształt na basen','słabe imię dla kota|najlepsze imię dla kota','nieprzydatne w apokalipsie zombie|ratuje życie w apokalipsie zombie','niewygodna poduszka|wygodna poduszka','zła broń|zabójcza broń','kosmici by to zignorowali|kosmici by to ukradli','zły temat na windę|dobry temat na windę','nie warto kraść|napad stulecia','babcia to zna|babcia by zemdlała','kiepska nazwa zespołu|genialna nazwa zespołu','nie da się tym rzucać|świetnie się tym rzuca','przyniesie wstyd|przyniesie chwałę','kanapka|nie kanapka'],
-'Imprezowe (18+)':['nieseksowne|seksowne','słaby tekst na podryw|działa za każdym razem','na trzeźwo|tylko po pijaku','zielona flaga|czerwona flaga','lekki kac|kac morderca','powiesz mamie|zabierzesz do grobu','niewinne|sprośne','zły powód do zerwania|dobry powód do zerwania','pierwsza randka|po ślubie','słaby alkohol|zwala z nóg','da się wybaczyć|nie do wybaczenia','początek imprezy|piąta nad ranem']
+'Na rozgrzewkę':['najgorsze|najlepsze','zimne|gorące','małe|ogromne','tanie|drogie','miękkie|twarde','ciche|głośne','lekkie|ciężkie','powolne|szybkie','stare|nowoczesne','brzydkie|piękne','nudne|ekscytujące','łatwe|trudne','bezpieczne|niebezpieczne','rzadkie|pospolite','suche|mokre','gładkie|szorstkie','okrągłe|kanciaste','smutne|wesołe','kruche|niezniszczalne','proste|skomplikowane','śmierdzi|pachnie','ciemne|jasne','krótkie|długie','wąskie|szerokie','puste|pełne','brudne|czyste','matowe|błyszczące','słabe|mocne','zwyczajne|niezwykłe','naturalne|sztuczne','delikatne|brutalne','tymczasowe|wieczne','nieważne|najważniejsze na świecie','przestarzałe|z przyszłości','niewidoczne|rzuca się w oczy','płaskie|wysokie','rozczarowujące|zachwycające','uspokajające|denerwujące','bezużyteczne|niezbędne','przewidywalne|zaskakujące','tajemnicze|oczywiste','nieszkodliwe|śmiertelne','jednokolorowe|pstrokate','elastyczne|sztywne'],
+'Jedzenie':['niezdrowe|zdrowe','okropny smak|pyszne','łagodne|piekielnie ostre','słone|słodkie','przekąska|porządny obiad','jedzenie na co dzień|jedzenie od święta','je się rękami|je się sztućcami','zły dodatek do pizzy|idealny dodatek do pizzy','łatwo ugotować|trzeba być szefem kuchni','miękkie w środku|chrupiące','lepsze na zimno|lepsze na ciepło','jadły to nasze babcie|wymysł z internetu','zje to każde dziecko|zje to tylko dorosły','napój na upał|napój na mróz','niezdarnie się to je|elegancko się to je','kwaśne|słodkie','płynne|twarde jak kamień','kiepskie śniadanie|śniadanie mistrzów','jedzenie na kaca|jedzenie na randkę','robi się w minutę|gotuje się cały dzień','lekkie dla żołądka|leży w żołądku do rana','okropne z keczupem|genialne z keczupem','nie brudzi|brudzi wszystko dookoła','smakuje jak karton|smakuje jak u mamy','wstyd podać gościom|zrobi wrażenie na gościach','nudny smak lodów|najlepszy smak lodów','nie pachnie wcale|czuć w całym bloku','zjesz jeden kęs|zjesz całą paczkę','złe na piknik|idealne na piknik','jedzenie dla dzieci|jedzenie dla smakosza','jadłbym codziennie|raz w życiu wystarczy','barowe|z gwiazdką Michelin','psuje się w dzień|przetrwa wojnę','ohydna kanapka z tym|pyszna kanapka z tym','wegański raj|raj mięsożercy'],
+'Ludzie i praca':['zły zawód|wymarzony zawód','słabo płatna praca|świetnie płatna praca','spokojna praca|stresująca praca','introwertyk|ekstrawertyk','niedoceniany zawód|przeceniany zawód','zła cecha u szefa|dobra cecha u szefa','zła cecha u przyjaciela|dobra cecha u przyjaciela','dziecinne|bardzo dorosłe','niegrzeczne|kulturalne','leniwe|pracowite','nieznana osoba|światowa sława','zły współlokator|idealny współlokator','łatwo się tego nauczyć|zajmuje to całe życie','robi to mało kto|robią to wszyscy','zły nawyk|dobry nawyk','praca przy biurku|praca w terenie','praca dla samotnika|praca z tłumem ludzi','zawód, który zniknie|zawód przyszłości','bezpieczny zawód|ryzykujesz życiem','nieśmiały|dusza towarzystwa','skąpy|rozrzutny','pesymista|optymista','bałaganiarz|pedant','uczciwe|oszustwo','skromne|przechwałki','niezręczna sytuacja|pełen luz','zły sąsiad|sąsiad marzeń','zły lider|urodzony lider','nie wymaga szkoły|wymaga wielu lat nauki','słaby powód spóźnienia|usprawiedliwione spóźnienie','zły temat przy obiedzie|świetny temat przy obiedzie','drobne kłamstwo|wielkie kłamstwo','zapomnisz po minucie|zapamiętasz na zawsze','praca, o której marzą dzieci|praca, o której nie marzy nikt','zły nauczyciel|nauczyciel roku'],
+'Życie codzienne':['strata czasu|dobrze spędzony czas','strata pieniędzy|warte każdej złotówki','zbędne w domu|niezbędne w domu','zły prezent|wymarzony prezent','słaba wymówka|świetna wymówka','robisz to rano|robisz to w nocy','przyjemność|przykry obowiązek','drobna wpadka|totalna katastrofa','mały problem|koniec świata','zły pomysł na randkę|świetny pomysł na randkę','relaksujące|wykańczające','robi się to samemu|robi się to w grupie','szybko się psuje|starczy na całe życie','można pożyczyć|nigdy nie pożyczaj','wypada w pracy|zupełnie nie wypada w pracy','nie działa mi to na nerwy|doprowadza do szału','codziennie|raz w życiu','trwa sekundę|trwa wiecznie','łatwo zgubić|nie da się zgubić','naprawisz sam|wzywaj fachowca','poniedziałek|piątek po południu','kupisz w kiosku|kupisz na zamówienie','nikt tego nie sprząta|sprząta się codziennie','robisz bez myślenia|wymaga pełnego skupienia','cicha noc|nie da się zasnąć','kosztuje złotówkę|kosztuje milion','lepsze używane|tylko nowe','mieści się w kieszeni|potrzebna ciężarówka','małe szczęście|najlepszy dzień w życiu','odkładasz na jutro|robisz od razu','zły dźwięk budzika|dobry dźwięk budzika','nie warto stać w kolejce|warto stać całą noc','do wyrzucenia|do przekazania wnukom','drobna przysługa|wielka przysługa','wkurza trochę|wkurza na cały dzień','łatwo przestać|uzależnia'],
+'Świat i natura':['łagodne zwierzę|groźne zwierzę','brzydkie zwierzę|urocze zwierzę','głupie zwierzę|mądre zwierzę','zły zwierzak domowy|idealny zwierzak domowy','zła pogoda|idealna pogoda','miejsce na chwilę|miejsce na całe życie','słabe miejsce na wakacje|raj na wakacje','blisko stąd|na końcu świata','pusto|straszny tłok','dzieło natury|dzieło człowieka','żyje krótko|żyje bardzo długo','zimny kraj|gorący kraj','niebezpieczny sport|bezpieczny sport','lepsze latem|lepsze zimą','można to spotkać w lesie|można to spotkać w mieście','mieszka w wodzie|mieszka w powietrzu','powolne zwierzę|najszybsze zwierzę','małe zwierzę|olbrzymie zwierzę','gładkie zwierzę|futrzaste zwierzę','ciche zwierzę|hałaśliwe zwierzę','zwierzę samotnik|zwierzę stadne','da się pogłaskać|lepiej nie głaskać','płytko|bez dna','wieś|wielkie miasto','suchy klimat|leje bez przerwy','nudne miasto|miasto, które nie śpi','częste w Polsce|nie spotkasz w Polsce','dotkniesz bez obaw|nie dotykaj nigdy','powstaje w chwilę|powstaje miliony lat','lekki wietrzyk|koniec świata','łatwo tam dojechać|dostać się tam to wyczyn','brzydki zapach natury|piękny zapach natury','bez śladu człowieka|sam beton','słaby widok z okna|widok z okna marzeń','roślina nie do zabicia|roślina, która zawsze zdycha'],
+'Kultura i internet':['zły film|arcydzieło','film do płaczu|film do śmiechu','niedoceniane|przereklamowane','obciach|szczyt mody','dla dzieci|tylko dla dorosłych','zapomniane|wszyscy o tym mówią','słaba supermoc|potężna supermoc','czarny charakter|bohater','zła piosenka na wesele|hit każdego wesela','zniknie za rok|przetrwa sto lat','fikcja|rzeczywistość','nie do obejrzenia z rodzicami|idealne na seans z rodzicami','muzyka do snu|muzyka do tańca','boomerskie|bardzo młodzieżowe','w ogóle nie straszne|przerażające','książka lepsza|film lepszy','zła bajka|bajka wszech czasów','słaby mem|legendarny mem','muzyka w tle|muzyka na cały regulator','gra dla każdego|gra dla wyjadaczy','smutne zakończenie|szczęśliwe zakończenie','serial na jeden wieczór|serial na lata','nudna lektura|lektura, którą się czyta','zły pomysł na film|kinowy hit','sztuka|kicz','nikt o tym nie słyszał|zna to cały świat','niszowy hobbysta|gwiazda internetu','złe imię dla bohatera|świetne imię dla bohatera','strata zasięgu|gwarantowany viral','kiepski finał|finał z ciarkami','zły pomysł na tatuaż|świetny pomysł na tatuaż','kultura wysoka|kultura bardzo niska','komedia|dramat','gorszy niż pierwsza część|lepszy niż pierwsza część','głupie, ale śmieszne|mądre, ale nudne','retro|science fiction'],
+'Absurdalne':['przegrałoby z gęsią|pokonałoby niedźwiedzia','nie zmieści się w kieszeni|idealne do kieszeni','zły kształt na basen|świetny kształt na basen','słabe imię dla kota|najlepsze imię dla kota','nieprzydatne w apokalipsie zombie|ratuje życie w apokalipsie zombie','niewygodna poduszka|wygodna poduszka','zła broń|zabójcza broń','kosmici by to zignorowali|kosmici by to ukradli','zły temat na windę|dobry temat na windę','nie warto kraść|napad stulecia','babcia to zna|babcia by zemdlała','kiepska nazwa zespołu|genialna nazwa zespołu','nie da się tym rzucać|świetnie się tym rzuca','przyniesie wstyd|przyniesie chwałę','kanapka|nie kanapka','przegra z odkurzaczem|pokona odkurzacz','nie zmieści się w windzie|zmieści się w windzie','słaby kapelusz|świetny kapelusz','zły materiał na dom|dobry materiał na dom','kiepski prezydent|świetny prezydent','nie pływa|pływa lepiej niż ja','zły zapach perfum|genialny zapach perfum','słaba waluta|nowa światowa waluta','kot by zignorował|kot by oszalał','nie da się na tym usiąść|wygodne jak tron','zły składnik eliksiru|kluczowy składnik eliksiru','nie poleci w kosmos|gotowe do lotu w kosmos','złe jako mebel|świetne jako mebel','nie wzbudza podejrzeń|od razu woła policję','słaby superzłoczyńca|przerażający superzłoczyńca','nie przebierzesz się za to|kostium roku','zły sposób na podróż|świetny sposób na podróż','cicho upada|robi straszny huk','bez sensu na bezludnej wyspie|skarb na bezludnej wyspie','złe do żonglowania|idealne do żonglowania','to nie jest zupa|to jest zupa','nie wciągnie tego odkurzacz|odkurzacz wciągnie od razu'],
+'Dom i rodzina':['mówi to mama|mówi to tata','zakazane w dzieciństwie|dozwolone w dzieciństwie','rzecz babci|rzecz nastolatka','najmłodszy w rodzinie|najstarszy w rodzinie','spokojny obiad|awantura przy stole','stoi w piwnicy|stoi w salonie','rodzice byliby źli|rodzice byliby dumni','mały bałagan|dom do remontu','robi to dziecko|robi to dziadek','zły wujek|ulubiony wujek','obowiązek dziecka|obowiązek rodzica','kłótnia na pięć minut|kłótnia na lata','prosta naprawa|generalny remont','zabawka na dzień|zabawka na całe dzieciństwo','kara łagodna|kara surowa','zimne mieszkanie|przytulne mieszkanie','pokażesz gościom|schowasz przed gośćmi','rodzinna legenda|rodzinna tajemnica','łatwo to wyprać|plama na zawsze','psuje święta|ratuje święta'],
+'Szkoła':['najgorszy przedmiot|najlepszy przedmiot','łatwa piątka|pewna jedynka','nudna lekcja|lekcja, na którą się czeka','słaba ściąga|genialna ściąga','przyda się w życiu|nigdy się nie przyda','uwaga w dzienniku|pochwała od dyrektora','pierwszak|maturzysta','zła wymówka za brak zadania|dobra wymówka za brak zadania','kiepska wycieczka klasowa|wycieczka życia','klasowy kujon|klasowy łobuz','trudne na kartkówce|każdy to umie','słabe drugie śniadanie|śniadanie, które każdy chce podjeść','za krótka przerwa|za długa lekcja','wiedza z podstawówki|wiedza profesora','luzacki nauczyciel|postrach szkoły','zapomnisz po wakacjach|pamiętasz do dziś','nie wolno w szkole|obowiązkowe w szkole','nuda na apelu|apel, o którym mówi cała szkoła'],
+'Podróże':['krótki spacer|wyprawa życia','tania wycieczka|podróż dla milionera','zostaw w domu|spakuj koniecznie','zła pamiątka|świetna pamiątka','niewygodna podróż|podróż w luksusie','sam środek sezonu|poza sezonem','leżenie na plaży|zwiedzanie od świtu','pułapka na turystów|miejsce tylko dla wtajemniczonych','pięć minut wystarczy|tydzień to za mało','bez planu|plan co do minuty','bezpieczna okolica|lepiej nie chodzić po zmroku','łatwy język|język nie do nauczenia','nocleg pod chmurką|pięć gwiazdek','słabe na podróż autem|idealne na podróż autem','zły towarzysz podróży|wymarzony towarzysz podróży','wyjazd z rodzicami|wyjazd z ekipą','jedno zdjęcie|tysiąc zdjęć','nie wraca się tam|chce się tam zamieszkać'],
+'Technologia i gry':['działa od razu|wymaga instrukcji na 100 stron','bateria na godzinę|bateria na tydzień','umie to moja babcia|umie to tylko informatyk','głupi wynalazek|wynalazek stulecia','zbędna aplikacja|aplikacja, bez której nie żyję','stara technologia|technologia jutra','słabe hasło|hasło nie do złamania','spokojna gra|gra na nerwach','łatwy poziom|ostatni boss','słaba broń w grze|najlepsza broń w grze','dobre dla ludzkości|złe dla ludzkości','robot by to zrobił|tylko człowiek to potrafi','gra na pięć minut|gra na pięćset godzin','analogowe|cyfrowe','zły powód, by wziąć telefon|dobry powód, by wziąć telefon','da się żyć bez tego|dzień bez tego to dramat','spam|najważniejsza wiadomość','zepsuje się od kropli wody|przeżyje upadek z dachu'],
+'Sport':['sport dla leniwych|sport dla maszyn','nudny do oglądania|emocje do ostatniej sekundy','sport indywidualny|sport drużynowy','tani sport|drogi sport','to nie jest sport|to na pewno sport','zero kontuzji|kontuzja gwarantowana','nauczysz się w dzień|trenujesz od dziecka','liczy się siła|liczy się głowa','rekreacja|olimpiada','słaba nagroda|nagroda marzeń','rozgrzewka|trening do upadłego','fair play|czerwona kartka','bez potu|cały mokry','grasz w kapciach|potrzebny drogi sprzęt','sport zimowy|sport letni','kibicuje jedna osoba|kibicuje cały świat'],
+'Miłość i przyjaźń':['znajomy z widzenia|przyjaciel na zawsze','mały gest|wielki gest','zły komplement|najlepszy komplement','słaba randka|randka jak z filmu','rozsądek|szaleństwo z miłości','drobna sprzeczka|koniec znajomości','wybaczysz od razu|nie wybaczysz nigdy','powiesz każdemu|powiesz tylko najbliższym','ukryte uczucia|serce na dłoni','słaby prezent dla ukochanej osoby|prezent, który wzrusza','razem na chwilę|razem do końca życia','zły powód do płaczu|dobry powód do płaczu','nudne w związku|ekscytujące w związku','zaleta|wada','zazdrość|pełne zaufanie','przyjaciel by pomógł|przyjaciel by uciekł'],
+'Święta i okazje':['zły prezent pod choinkę|prezent pod choinkę marzeń','ledwo świątecznie|Wigilia na całego','słaba impreza urodzinowa|urodziny stulecia','przeciętna potrawa na Wigilię|król wigilijnego stołu','świętują nieliczni|świętuje cały świat','skromne wesele|wesele na 300 osób','dzień jak co dzień|święto narodowe','słabe postanowienie noworoczne|postanowienie, które zmienia życie','złe przebranie na Halloween|najlepsze przebranie na Halloween','nudny sylwester|sylwester życia','rózga|worek prezentów','świętowanie w ciszy|fajerwerki','na ostatnią chwilę|przygotowane od miesięcy','kiepska piosenka świąteczna|świąteczny hit','wzruszające|śmieszne do łez','prezent za grosze|prezent za fortunę'],
+'Po polsku':['typowo polskie|zupełnie niepolskie','wstyd przed turystą|duma narodowa','polskie góry|polskie morze','za PRL-u|dzisiaj','słaby polski film|kultowy polski film','niedocenione polskie miasto|przereklamowane polskie miasto','obiad u babci|obiad w biegu','narzekanie|cieszenie się życiem','obcokrajowiec to pokocha|obcokrajowiec ucieknie','łatwe polskie słowo|obcokrajowiec połamie język','rosół w niedzielę|sushi w środę','załatwisz w minutę|urzędowy koszmar','grill na działce|bal w pałacu','słaba pogoda na majówkę|majówka marzeń','stara tradycja|nowa moda','wesele na wsi|gala w stolicy'],
+'Imprezowe (18+)':['nieseksowne|seksowne','słaby tekst na podryw|działa za każdym razem','na trzeźwo|tylko po pijaku','zielona flaga|czerwona flaga','lekki kac|kac morderca','powiesz mamie|zabierzesz do grobu','niewinne|sprośne','zły powód do zerwania|dobry powód do zerwania','pierwsza randka|po ślubie','słaby alkohol|zwala z nóg','da się wybaczyć|nie do wybaczenia','początek imprezy|piąta nad ranem','zły pomysł po trzech piwach|świetny pomysł po trzech piwach','grzeczna impreza|przyjedzie policja','drink dla początkujących|drink dla zawodowców','zabija nastrój|buduje nastrój','słaba wymówka, żeby wyjść|genialna wymówka, żeby wyjść','tylko przyjaciele|gorący romans','romantyczne|żenujące','wstyd rano|duma rano','zły temat na pierwszej randce|dobry temat na pierwszej randce','pocałunek w policzek|wynajmijcie pokój','drobny grzeszek|prosto do piekła','da się opowiedzieć na weselu|nie opowiadaj na weselu','zły współlokator po imprezie|anioł po imprezie','napisz do eks|zablokuj eks','mało pikantne wyznanie|bardzo pikantne wyznanie','tanie wino|szampan na jachcie','nikt nie tańczy|wszyscy na parkiecie','podryw z klasą|podryw jak z budowy']
 };
 const CATS=['Wszystkie',...Object.keys(SCALES),'Własne skale'];
 const BANDS=[[3,4],[8,3],[13,2],[20,1]]; /* odległość od celu → punkty; cała skala ma 100 */
 const ptsFor=(pos,t)=>{const d=Math.round(Math.abs(pos-t)*10)/10;for(const [w,p] of BANDS)if(d<=w)return p;return 0};
 
 /* ================= DROBIAZGI ================= */
+const LIMIT=30; /* sekund na ustawienie wskaźnika */
 const PFX='na-jednej-fali-gra-v1/';
 const rnd=n=>Math.floor(Math.random()*n);
 const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[rnd(A.length)]).join('')};
@@ -111,7 +121,7 @@ const AVS=['🦊','🐼','🐸','🐙','🦁','🐯','🐨','🐵','🦄','🐷'
 let myAv=LS.get('imp_av');if(!AVS.includes(myAv)){myAv=AVS[rnd(AVS.length)];LS.set('imp_av',myAv)}
 const avOk=a=>AVS.includes(a)?a:'🙂';
 let role=null,code=null,S=null,V=null,joinedOk=false,status='',myName='';
-let myPos=50,posRound='',dragging=false,pendingRender=false;
+let deadline=0,autoSent='',beeped='',myPos=50,posRound='',dragging=false,pendingRender=false;
 const isHost=()=>role==='host';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3800)};
 const plP=id=>V?.players.find(p=>p.id===id);
@@ -146,14 +156,14 @@ function viewFor(id){
     settings:{...S.settings,custom:id===S.hostId?S.settings.custom:''},
     players:S.players.map(p=>({id:p.id,name:p.name,av:p.av,score:p.score||0,on:p.id===S.hostId||!!p.on,done:guessed(p),pos:rev&&guessed(p)?p.pos:null,pts:rev?(p.pR===S.round?p.pts:null):null})),
     giver:S.giver,pair:g||st==='guess'||rev?S.pair:null,target:(g&&live)||rev?S.target:null,clue:st==='guess'||rev?S.clue:'',swaps:g?S.swaps:0,
-    done:guessed(me),myPos:guessed(me)?me.pos:null};
+    leftMs:st==='guess'?Math.max(0,S.endsAt-Date.now()):0,done:guessed(me),myPos:guessed(me)?me.pos:null};
 }
 function commit(){
   S.seq=(S.seq||0)+1;S.touched=Date.now();LS.set('fala_host',JSON.stringify(S));
   /* kopia zapasowa na wypadek zniknięcia gospodarza – bez celu, żeby nikt go nie podejrzał */
   pub(base+'/s',{seq:S.seq,S:{...S,target:S.status==='reveal'?S.target:null}},true);
   S.players.forEach(p=>{if(p.id!==myId)pub(base+'/p/'+p.id,{t:'state',seq:S.seq,s:viewFor(p.id)},true)});
-  V=viewFor(myId);render();
+  V=viewFor(myId);deadline=S.endsAt||0;render();
 }
 function pool(){
   const s=S.settings;let list;
@@ -165,7 +175,7 @@ function drawPair(){
   const list=pool();if(!list.length)return null;
   let fresh=list.filter(p=>!S.used.includes(p[0]+p[1]));
   if(!fresh.length){const ks=new Set(list.map(p=>p[0]+p[1]));S.used=S.used.filter(k=>!ks.has(k));fresh=list}
-  const p=fresh[rnd(fresh.length)];S.used=[...S.used,p[0]+p[1]].slice(-160);return p;
+  const p=fresh[rnd(fresh.length)];S.used=[...S.used,p[0]+p[1]].slice(-500);return p;
 }
 function startGame(){
   if(S.players.filter(p=>p.on).length<2)return toast('Potrzeba co najmniej 2 graczy.');
@@ -185,13 +195,13 @@ function startRound(keep){
 function swapPair(id){if(S.status!=='clue'||id!==S.giver||S.swaps<1)return;S.pair=drawPair();S.swaps--;commit()}
 function setClue(id,v){
   v=String(v||'').trim().slice(0,40);if(S.status!=='clue'||id!==S.giver||clueErr(v,S.pair))return;
-  S.clue=v;S.status='guess';commit();
+  S.clue=v;S.status='guess';S.endsAt=Date.now()+LIMIT*1000;commit();
 }
 function setGuess(id,pos){
   const p=P(id);pos=Number(pos);if(!p||S.status!=='guess'||id===S.giver||!Number.isFinite(pos))return;
   p.pos=Math.round(Math.max(0,Math.min(100,pos))*10)/10;p.gR=S.round;if(!maybeReveal())commit();
 }
-function undoGuess(id){const p=P(id);if(p&&S.status==='guess'&&guessed(p)){p.gR=-1;commit()}}
+function undoGuess(id){const p=P(id);if(p&&S.status==='guess'&&guessed(p)&&Date.now()<S.endsAt){p.gR=-1;commit()}}
 function maybeReveal(){
   if(S.status!=='guess')return false;
   const gs=S.players.filter(p=>p.id!==S.giver);
@@ -274,6 +284,8 @@ function becomeHost(full){
   sub(base+'/h');sub(base+'/meta');
   const beat=()=>pub(base+'/meta',{alive:1,ts:Date.now(),hostId:myId},true);beat();
   every(()=>{beat();let ch=false;const t=Date.now();S.players.forEach(p=>{if(p.id!==myId&&p.on&&t-(p.seen||0)>25000){p.on=false;ch=true}});if(ch&&!maybeReveal())commit()},8000);
+  if(S.status==='guess')S.endsAt=Date.now()+LIMIT*1000;
+  every(()=>{if(S.status==='guess'&&Date.now()>S.endsAt+2500)reveal()},500);
   wake();
   if((S.status==='clue'||S.status==='guess')&&S.target==null){toast('Zmiana gospodarza. Ta runda zaczyna się od nowa.');startRound(S.giver)}else commit();
 }
@@ -297,7 +309,7 @@ async function joinRoom(c,name){
     if(t===base+'/meta'){if(d&&d.alive&&Date.now()-(d.ts||0)<60000){metaOk=true;hostSeen=Date.now()}else if(d===null&&joinedOk){toast('Gospodarz zakończył grę.');reset()}}
     else if(t===base+'/s'&&d&&d.S){if(!lastFull||d.seq>=(lastFull.seq||0)){lastFull=d.S;if(joinedOk)maybePromote()}}
     else if(t===base+'/p/'+myId&&d){
-      if(d.t==='state'){if(d.seq<lastSeq)return;lastSeq=d.seq;V=d.s;joinedOk=true;hostSeen=Date.now();status='';LS.set('fala_join',JSON.stringify({c,name}));render();maybePromote()}
+      if(d.t==='state'){if(d.seq<lastSeq)return;lastSeq=d.seq;V=d.s;deadline=Date.now()+(V.leftMs||0);joinedOk=true;hostSeen=Date.now();status='';LS.set('fala_join',JSON.stringify({c,name}));render();maybePromote()}
       else if(d.t==='take'&&d.S){lastFull=d.S;maybePromote()}
       else if(d.t==='kicked'){toast('Gospodarz usunął Cię z pokoju.');reset()}
       else if(d.t==='end'){toast('Gospodarz zakończył grę.');reset()}
@@ -404,10 +416,10 @@ function vHome(){
   <details><summary>Jak grać?</summary><ol>
     <li>Nadawca dostaje skalę, np. „zimne – gorące”, i widzi na tarczy ukryty cel.</li>
     <li>Wpisuje hasło, które pasuje do tego miejsca. Cel blisko „gorące”? Może „sauna”.</li>
-    <li>Reszta widzi hasło i skalę, ale nie cel. Każdy ustawia swój wskaźnik i zatwierdza.</li>
+    <li>Reszta widzi hasło i skalę, ale nie cel. Każdy ma 30 sekund, żeby ustawić wskaźnik i zatwierdzić. Po czasie liczy się to, gdzie stoi.</li>
     <li>Im bliżej celu, tym więcej: 4, 3, 2 albo 1 punkt. Nadawca dostaje średnią z punktów reszty, więc opłaca mu się dobre hasło.</li>
     <li>Nadajecie po kolei. Grać można od 2 osób, najlepiej w 4–8.</li></ol></details>
-  <p class="mut"><a href="../" style="color:inherit">Zagraj też w Impostora</a></p>`;
+  <p class="mut"><a href="../" style="color:inherit">Wszystkie gry</a></p>`;
 }
 const shareLink=()=>location.origin+location.pathname+'#'+code;
 let qrUrl='',qrFor='';
@@ -438,7 +450,7 @@ function vClue(){
 const pips=()=>`<div class="pips">${V.players.filter(p=>p.id!==V.giver).map(p=>`<span class="${p.done?'ok':''}">${esc(avOk(p.av))} ${esc(p.name)}${p.done?' ✓':p.on?'':' (offline)'}</span>`).join('')}</div>`;
 function vGuess(){
   const g=V.giver===V.me,me=plP(V.me)||{},gs=V.players.filter(p=>p.id!==V.giver),d=gs.filter(p=>p.done).length;
-  return `<section class="glass">${head()}<div class="clue">${esc(V.clue)}</div>
+  return `<section class="glass">${head()}<div class="clue">${esc(V.clue)}</div>${vTime()}
     ${g?dial({target:V.target,label:'Cel: '+where(V.target,V.pair)}):dial({live:!V.done,pos:V.done?V.myPos:myPos,av:me.av,label:'Twój wskaźnik: od „'+V.pair[0]+'” do „'+V.pair[1]+'”'})}${ends(V.pair)}</section>
   <section class="stack">${g?'<p><b>Hasło nadane.</b> Nie podpowiadaj, reszta ustawia wskaźniki.</p>'
     :V.done?'<div class="between"><p><b>Zatwierdzone.</b> Czekamy na resztę.</p><button class="sm" id="undo">Popraw</button></div>'
@@ -470,6 +482,16 @@ function vLeave(){
   return `<section class="note stack"><h2>Wychodzisz z gry?</h2><p>Prowadzisz tę grę. Oddaj prowadzenie, a reszta zagra dalej.</p>
     ${n?`<button class="pri" id="handleave">Oddaj (${esc(nameOf(n))}) i wyjdź</button>`:''}<div class="g2"><button class="sm" id="endall">Zakończ wszystkim</button><button class="sm" id="stay">Zostaję</button></div></section>`;
 }
+/* odliczanie: po czasie wysyłamy to, na czym stoi wskaźnik */
+const secs=()=>Math.max(0,Math.ceil((deadline-Date.now())/1000));
+const vTime=()=>{const n=Math.min(LIMIT,secs());return `<div class="time${n<=5?' low':''}" id="time" role="timer" aria-label="Pozostały czas"><i><u style="width:${n/LIMIT*100}%"></u></i><b>${n} s</b></div>`};
+setInterval(()=>{
+  if(!V||V.status!=='guess')return;
+  const n=Math.min(LIMIT,secs()),t=$('#time');if(t){t.classList.toggle('low',n<=5);t.querySelector('u').style.width=n/LIMIT*100+'%';t.querySelector('b').textContent=n+' s'}
+  if(V.giver===V.me||V.done)return;
+  if(n<=5&&n>0&&beeped!==posRound){beeped=posRound;ding([440,440])}
+  if(Date.now()>=deadline&&autoSent!==posRound){autoSent=posRound;drop();toast('Koniec czasu. Liczy się to, gdzie stoi wskaźnik.');BTN.sendg()}
+},250);
 let lastKey='';
 function render(){
   if(dragging){pendingRender=true;return}

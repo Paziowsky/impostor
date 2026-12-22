@@ -1,9 +1,7 @@
-# Impostor
+# Gry na telefony dla znajomych
 
-Gra słowna Impostor dla znajomych online – bez logowania.
-Zagraj: https://paziowsky.github.io/impostor/
+Bez logowania i instalacji: jedna osoba zakłada pokój, reszta dołącza kodem.
+Wszystkie gry: https://paziowsky.github.io/impostor/
 
-# Na jednej fali
-
-Jedna osoba widzi cel na skali i nadaje hasło, reszta ustawia wskaźniki na swoich telefonach.
-Zagraj: https://paziowsky.github.io/impostor/na-jednej-fali/
+- **Impostor** (`impostor/`): wszyscy znają hasło oprócz jednej osoby. https://paziowsky.github.io/impostor/impostor/
+- **Na jednej fali** (`na-jednej-fali/`): traf wskaźnikiem w miejsce, o którym myśli nadawca. https://paziowsky.github.io/impostor/na-jednej-fali/
