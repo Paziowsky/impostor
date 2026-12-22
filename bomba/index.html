@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bomba – gra słowna na czas</title>
+<meta name="description" content="Wpisz słowo z podanym fragmentem i podaj bombę dalej, zanim wybuchnie. Ponad 3 miliony słów ze słownika do gier.">
+<meta name="theme-color" content="#14161d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--sky:#9ad8ff;--ink:#14161d;--fire:#ff7a24;--red:#c8203a;--sun:#ffe04a;--disp:"Titan One","Arial Black",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky);color:var(--ink);font:16px/1.42 Onest,system-ui,sans-serif;min-height:100vh;overflow-x:clip;transition:background-color .15s}
+body.mine{background:var(--fire)}body.boom{background:var(--sun)}
+h1,h2,p{margin:0}
+h1,h2,.disp{font-family:var(--disp);font-weight:400;line-height:1.1;text-wrap:balance;overflow-wrap:anywhere}
+h1{font-size:clamp(38px,12vw,64px)}h2{font-size:22px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:48px;border-radius:14px;border:3px solid var(--ink);background:#fff;padding:8px 18px;font-weight:700;box-shadow:0 4px 0 var(--ink)}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button.pri{background:var(--ink);color:#fff;box-shadow:none}
+button.sm{min-height:42px;font-size:15px;padding:6px 14px;box-shadow:none}
+button.ic{min-width:44px;padding:4px 8px}
+button:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid #0a4f96;outline-offset:2px}
+input,select{width:100%;min-height:50px;border-radius:14px;border:3px solid var(--ink);background:#fff;padding:8px 14px}
+input::placeholder{color:#626875;opacity:1}
+.top{background:var(--ink);color:#fff;padding:max(6px,env(safe-area-inset-top)) 16px 6px}
+.top>div{max-width:528px;margin:0 auto;display:flex;align-items:center;gap:8px}
+.top b{font-family:var(--disp);font-weight:400;font-size:19px;flex:1}
+.top button{background:transparent;border:2px solid #5a6072;box-shadow:none;min-height:36px;font-size:14px;padding:3px 11px;border-radius:10px}
+.wrap{max-width:560px;margin:0 auto;padding:14px 16px 36px;display:grid;gap:16px}
+.stack{display:grid;gap:10px}.row{display:flex;gap:10px;align-items:center}.g{flex:1}
+.mut{font-size:15px}.note{background:#fff;border-radius:14px;padding:12px 14px}
+.hero{display:grid;grid-template-columns:1fr 128px;align-items:center;gap:8px}.hero p{font-size:17px;margin-top:6px}
+.bomb{display:block;width:100%;height:auto;overflow:visible}
+.bomb text{font-family:var(--disp);fill:#fff;text-anchor:middle;dominant-baseline:central}
+.spark{transform-origin:150px 22px;animation:sp .22s infinite alternate}@keyframes sp{from{transform:scale(.75) rotate(-12deg)}to{transform:scale(1.12) rotate(14deg)}}
+#stage{display:grid;justify-items:center;text-align:center;gap:4px}
+#stage .bomb{width:clamp(136px,25vh,210px)}
+#stage .who{font-family:var(--disp);font-size:clamp(20px,6vw,27px);line-height:1.15;overflow-wrap:anywhere}
+.beat{animation:beat 1s infinite}@keyframes beat{0%,60%,100%{transform:none}20%{transform:scale(1.045)}}
+.hot .beat{animation:shake .13s infinite}@keyframes shake{0%{transform:translate(-3px,1px) rotate(-2.5deg) scale(1.05)}50%{transform:translate(3px,-2px) rotate(2deg) scale(1.08)}100%{transform:translate(-1px,2px) rotate(-1deg) scale(1.05)}}
+.bang{width:clamp(180px,34vh,270px);animation:bang .35s cubic-bezier(.2,1.7,.4,1) both}@keyframes bang{from{transform:scale(.2) rotate(-20deg)}to{transform:none}}
+.bang text{font:62px var(--disp);text-anchor:middle;dominant-baseline:central;fill:#fff}
+#wf{display:flex;gap:8px}#wf input{flex:1;font-size:21px;font-weight:700;min-height:56px;text-transform:lowercase}#wf input::placeholder{font-weight:500;font-size:17px;text-transform:none}
+#wf button{min-height:56px}body:not(.mine) #wf button{display:none}
+body:not(.mine) #wf input{background:#d5efff;border-color:#4b7c9c}
+body.boom #wf input{background:#fff3b8;border-color:#9b8420}
+#wf.bad{animation:no .3s}@keyframes no{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+#err{min-height:23px;font-weight:700;text-align:center;margin-top:-10px}
+.pl{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pl li{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px 12px;border-radius:14px;border:3px solid transparent;background:rgba(255,255,255,.5)}
+.pl li.now{background:#fff;border-color:var(--ink)}.pl li.out{background:transparent;opacity:.62}
+.pl .e{font-size:23px;width:30px;text-align:center}.pl .n{flex:1;font-weight:500;overflow-wrap:anywhere}.pl .me{font-weight:700}
+.pl .w{font-weight:500;overflow-wrap:anywhere;text-align:right}.pl mark{background:var(--sun);color:inherit;border-radius:4px;padding:0 1px;font-weight:700}
+.pl .l{white-space:nowrap;font-size:15px;letter-spacing:-1px}
+.tag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:8px;background:var(--ink);color:#fff;white-space:nowrap}
+.avs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.avb{font-size:24px;padding:0;min-height:44px;border:3px solid transparent;background:transparent;box-shadow:none;border-radius:12px}.avb.sel{background:#fff;border-color:var(--ink)}
+.code{font-family:var(--disp);font-size:clamp(46px,15vw,66px);letter-spacing:.05em;line-height:1}
+.qr{width:116px;height:116px;border-radius:12px;border:3px solid var(--ink);background:#fff;image-rendering:pixelated;flex:none}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lab{display:grid;gap:4px;font-size:14px;font-weight:700}.lab select{padding:6px 4px 6px 10px;font-size:15px}
+details summary{cursor:pointer;font-weight:700;min-height:32px}details ol{margin:6px 0 0;padding-left:22px;display:grid;gap:6px}
+a{color:inherit}.fine{font-size:14px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:15px;width:max-content;max-width:90vw;z-index:9;display:none}
+@media(max-height:480px){.wrap{padding-top:8px;gap:10px}#stage .bomb{width:112px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div id="top"><b>Bomba</b></div></header>
+<main class="wrap"><div id="pre" class="stack" hidden></div><div id="app" class="wrap" style="padding:0;width:100%"></div></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+
+/* ================= SŁOWNIK (SJP.PL, patrz SLOWNIK.txt) ================= */
+const ABC='aąbcćdeęfghijklłmnńoópqrsśtuvwxyzźż',CODE=Object.fromEntries([...ABC].map((c,i)=>[c,i+1]));
+let D=null,FR={},dictState='load';
+/* każda krawędź grafu: 6 bitów litera, 64 = ostatnia krawędź węzła, 128 = koniec słowa, reszta = następny węzeł */
+function inDict(w){
+  let i=1,end=false;
+  for(const ch of w){
+    const c=CODE[ch];if(!c||!i)return false;
+    for(;;){const e=D[i];if((e&63)===c){end=!!(e&128);i=e>>>8;break}if(e&64)return false;i++}
+  }
+  return end;
+}
+async function gunzip(buf){
+  const b=new Uint8Array(buf);if(b[0]!==31||b[1]!==139)return b;
+  if(typeof DecompressionStream!=='undefined')return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  if(!window.pako)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://unpkg.com/pako@2.1.0/dist/pako_inflate.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});
+  return window.pako.ungzip(b);
+}
+async function loadDict(){
+  try{
+    const get=async u=>{const r=await fetch(u);if(!r.ok)throw 0;return r};
+    const [f,z]=await Promise.all([get('fragmenty.json').then(r=>r.json()),get('slownik.bin.gz').then(r=>r.arrayBuffer())]);
+    const b=await gunzip(z),n=b.length/4,d=new Uint32Array(n);for(let i=0;i<n;i++)d[i]=(b[i]|b[n+i]<<8|b[2*n+i]<<16|b[3*n+i]<<24)>>>0;
+    D=d;for(const k in f)FR[k]=f[k].map(x=>{const [a,e]=x.split(':');return [a,e.split(',')]});dictState='ok';
+  }catch(e){dictState='err';setTimeout(loadDict,5000)}
+  render();
+}
+
+/* ================= DROBIAZGI ================= */
+const PFX='bomba-slowna-gra-v1/';
+const rnd=n=>Math.floor(Math.random()*n);
+const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ';return Array.from({length:4},()=>A[rnd(A.length)]).join('')};
+let myId=LS.get('bomba_pid');if(!myId){myId='p'+Math.random().toString(36).slice(2,12);LS.set('bomba_pid',myId)}
+const AVS=['🦊','🐼','🐸','🐙','🦁','🐯','🐨','🐵','🦄','🐷','🐶','🐱','🐰','🐻','🐧','🦉','🐢','🦖','🐝','🦀','🐳','👽','🤖','👻'];
+let myAv=LS.get('imp_av');if(!AVS.includes(myAv)){myAv=AVS[rnd(AVS.length)];LS.set('imp_av',myAv)}
+const avOk=a=>AVS.includes(a)?a:'🙂';
+let role=null,code=null,S=null,V=null,joinedOk=false,status='',myName='';
+const isHost=()=>role==='host';
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display='none',3800)};
+const plP=id=>V?.players.find(p=>p.id===id);
+const nameOf=id=>plP(id)?.name||'Ktoś';
+const pl=(n,a,b,c)=>n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c;
+/* dźwięk */
+let actx=null;const sndOn=()=>LS.get('imp_snd')!=='0';
+document.addEventListener('pointerdown',()=>{try{if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}},{capture:true});
+function tone(f,dur=.12,vol=.25,type='triangle',at=0){if(!sndOn()||!actx)return;try{const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime+at;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+dur)}catch(e){}}
+function bang(){
+  if(!sndOn()||!actx)return;
+  try{const n=actx.sampleRate*.9,b=actx.createBuffer(1,n,actx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6);
+    const s=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=900;g.gain.value=.8;s.connect(f).connect(g).connect(actx.destination);s.start()}catch(e){}
+}
+const buzz=p=>{try{sndOn()&&navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* ================= GOSPODARZ: stan gry ================= */
+const PACE={wolno:[24,42,7],normalnie:[15,30,5],szybko:[9,18,4]}; /* lont od–do i najkrótsza tura, w sekundach */
+function newState(c,name){return {code:c,hostId:myId,status:'lobby',settings:{lives:2,level:'r',pace:'normalnie'},players:[{id:myId,name,av:myAv,on:true,lives:0,wins:0,words:0,last:''}],turn:null,n:0,frag:'',used:[],recent:[],boom:null,longest:null,winner:null}}
+const P=id=>S.players.find(p=>p.id===id);
+const alive=()=>S.players.filter(p=>p.lives>0&&p.on);
+function nextAfter(id){const a=S.players,i=a.findIndex(p=>p.id===id);for(let k=1;k<=a.length;k++){const p=a[(i+k)%a.length];if(p.lives>0&&p.on)return p.id}return null}
+function viewFor(id){
+  return {me:id,hostId:S.hostId,status:S.status,settings:S.settings,turn:S.turn,n:S.n,frag:S.status==='play'?S.frag:'',hot:S.status==='play'&&!!S.hot,used:S.status==='play'?S.used:[],count:S.used.length,
+    boom:S.boom,longest:S.longest,winner:S.winner,players:S.players.map(p=>({id:p.id,name:p.name,av:p.av,on:p.id===S.hostId||!!p.on,lives:p.lives||0,wins:p.wins||0,words:p.words||0,last:p.last||'',lf:p.lf||''}))};
+}
+function commit(){
+  S.seq=(S.seq||0)+1;S.touched=Date.now();LS.set('bomba_host',JSON.stringify(S));
+  pub(base+'/s',{seq:S.seq,S:{...S,boomAt:null,hotAt:null,nextAt:null}},true); /* bez czasu wybuchu */
+  S.players.forEach(p=>{if(p.id!==myId)pub(base+'/p/'+p.id,{t:'state',seq:S.seq,s:viewFor(p.id)},true)});
+  V=viewFor(myId);render();
+}
+function pickFrag(){
+  const l=S.settings.level,k=l!=='r'?l:S.n<=6?'e':S.n<=16?(rnd(2)?'e':'m'):S.n<=32?'m':rnd(2)?'m':'h';
+  const list=FR[k]||[['ka',['kawa']],['sta',['miasta']],['pow',['powód']],['nie',['nieco']]],fresh=list.filter(x=>!S.recent.includes(x[0]));
+  const [f,ex]=(fresh.length?fresh:list)[rnd((fresh.length?fresh:list).length)];S.frag=f;S.ex=ex;S.recent=[...S.recent,f].slice(-60);
+}
+function startGame(){
+  if(S.players.filter(p=>p.on).length<2)return toast('Potrzeba co najmniej 2 graczy.');
+  if(!D)return toast('Jeszcze wczytuję słownik. Spróbuj za chwilę.');
+  S.players=S.players.map(p=>[Math.random(),p]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  S.players.forEach(p=>Object.assign(p,{lives:p.on?S.settings.lives:0,words:0,last:'',lf:''}));
+  Object.assign(S,{n:0,used:[],boom:null,longest:null,winner:null,turn:alive()[0].id,status:'ready',nextAt:Date.now()+4000});commit();
+}
+function arm(){const [a,b]=PACE[S.settings.pace]||PACE.normalnie;setBoom(Date.now()+(a+Math.random()*(b-a))*1000)}
+function setBoom(t){S.boomAt=t;S.hotAt=t-3000-Math.random()*3500;S.hot=Date.now()>=S.hotAt}
+function newTurn(){S.n++;pickFrag();S.status='play';S.boom=null;commit()}
+function checkWord(w,frag,used){
+  if(!w)return 'Wpisz słowo.';
+  if(!w.includes(frag))return `Brakuje w nim „${frag.toUpperCase()}”.`;
+  if(used.includes(w))return 'To słowo już padło.';
+  if(D&&!inDict(w))return `Nie ma „${w}” w słowniku.`;
+  return '';
+}
+const clean=w=>String(w||'').normalize('NFC').toLowerCase().replace(/[^a-ząćęłńóśźż]/g,'').slice(0,20);
+function setWord(id,w,n){
+  if(S.status!=='play'||id!==S.turn||n!==S.n)return;w=clean(w);const e=checkWord(w,S.frag,S.used),p=P(id);if(!p)return;
+  if(e){if(id===myId)bad(e);else pub(base+'/p/'+id,{t:'bad',e,n});return}
+  S.used.push(w);p.words=(p.words||0)+1;p.last=w;p.lf=S.frag;if(!S.longest||w.length>S.longest.w.length)S.longest={w,name:p.name};
+  S.turn=nextAfter(id);if(alive().length<2)return finish();
+  const min=(PACE[S.settings.pace]||PACE.normalnie)[2]*1000;setBoom(Math.max(S.boomAt,Date.now()+min));newTurn();
+}
+function explode(){
+  const p=P(S.turn);if(p)p.lives=Math.max(0,p.lives-1);
+  S.boom={id:S.turn,frag:S.frag,ex:S.ex||[],out:!p||p.lives<1};S.turn=nextAfter(S.turn);S.status='ready';S.hot=false;S.nextAt=Date.now()+4500;commit();
+}
+function finish(){const a=alive(),w=a[0]||S.players.find(p=>p.lives>0);if(w)w.wins=(w.wins||0)+1;S.winner=w?w.id:null;S.status='end';S.hot=false;commit()}
+function hostTick(){
+  if(!S)return;const t=Date.now();
+  if(S.status==='play'){if(t>=S.boomAt)explode();else if(!S.hot&&t>=S.hotAt){S.hot=true;commit()}}
+  else if(S.status==='ready'&&t>=S.nextAt){if(alive().length<2)return finish();const p=P(S.turn);if(!p||!p.on||p.lives<1)S.turn=nextAfter(S.turn);arm();newTurn()}
+}
+function rearm(){if(S.status==='play')arm();if(S.status==='ready')S.nextAt=Date.now()+3000}
+function removePlayer(id){
+  const live=S.status==='play'||S.status==='ready',was=live&&S.turn===id,nx=was?nextAfter(id):null;
+  S.players=S.players.filter(p=>p.id!==id);pub(base+'/p/'+id,null,true);
+  if(live&&alive().length<2)return finish();
+  if(was){S.turn=nx;if(S.status==='play'){arm();return newTurn()}}
+  commit();
+}
+function onHostMsg(d){
+  const id=String(d.from||'').slice(0,20);if(!id||id===myId)return;const p=P(id);
+  if(d.t==='hello'){
+    const name=String(d.name||'').trim().slice(0,20)||'Gracz',av=avOk(d.av);
+    if(p)Object.assign(p,{name,av,on:true,seen:Date.now()});
+    else{if(S.players.length>=16)return;S.players.push({id,name,av,on:true,lives:0,wins:0,words:0,last:'',seen:Date.now()})}
+    return commit();
+  }
+  if(!p)return;p.seen=Date.now();if(!p.on){p.on=true;commit()}
+  if(d.t==='word')setWord(id,d.w,d.n);else if(d.t==='bye')removePlayer(id);
+}
+
+/* ================= SIEĆ (publiczne serwery MQTT, tak jak w Impostorze) ================= */
+const BROKERS=(()=>{try{const b=new URLSearchParams(location.search).get('broker');if(b)return [b]}catch(e){}return ['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt']})();
+let mq=[],subs=new Set(),onMsg=null,seen=new Set(),timers=[],base='',lastSeq=0,hostSeen=0,metaOk=false,lastFull=null,wasOnline=null;
+function netStart(){
+  if(mq.length||typeof mqtt==='undefined')return;
+  mq=BROKERS.map(u=>{
+    const c=mqtt.connect(u,{clientId:'bomba_'+Math.random().toString(16).slice(2,14),reconnectPeriod:3000,connectTimeout:8000,clean:true,keepalive:30});
+    c.on('connect',()=>{subs.forEach(t=>c.subscribe(t,{qos:1}));if(role==='client')send({t:'hello',name:myName,av:myAv});netUi()});
+    c.on('message',(t,p)=>handle(t,p));c.on('close',netUi);c.on('error',()=>{});return c;
+  });
+}
+const online=()=>mq.some(c=>c.connected);
+function netUi(){const o=online();if(o!==wasOnline){wasOnline=o;render()}}
+function sub(t){subs.add(t);mq.forEach(c=>c.connected&&c.subscribe(t,{qos:1}))}
+function unsub(t){subs.delete(t);mq.forEach(c=>{try{c.unsubscribe(t)}catch(e){}})}
+function unsubAll(){[...subs].forEach(unsub)}
+function pub(t,o,retain=false){const s=o==null?'':JSON.stringify({...o,m:Math.random().toString(36).slice(2,12)});mq.forEach(c=>{if(c.connected)c.publish(t,s,{qos:1,retain})})}
+function handle(t,p){
+  const s=p.toString();if(!s){onMsg&&onMsg(t,null);return}
+  let d;try{d=JSON.parse(s)}catch(e){return}if(!d||typeof d!=='object')return;
+  if(d.m){if(seen.has(d.m))return;seen.add(d.m);if(seen.size>600)seen=new Set([...seen].slice(-300))}
+  onMsg&&onMsg(t,d);
+}
+const send=o=>{if(role!=='client'||!base)return false;if(!online()){toast('Brak połączenia. Spróbuj za chwilę.');return false}pub(base+'/h',{...o,from:myId});return true};
+const waitOnline=(ms=10000)=>new Promise(r=>{const t0=Date.now(),i=setInterval(()=>{if(online()||Date.now()-t0>ms){clearInterval(i);r(online())}},200)});
+const every=(f,ms)=>timers.push(setInterval(f,ms));
+const stopNet=()=>{timers.forEach(clearInterval);timers=[];unsubAll();onMsg=null};
+const NOCON='Nie mogę połączyć się z serwerem gry. Sprawdź internet, ponawiam w tle…';
+function metaInfo(c){
+  return new Promise(r=>{const t=PFX+c+'/meta';let m=null;const prev=onMsg;
+    onMsg=(tp,d)=>{if(tp===t&&d&&d.alive&&Date.now()-(d.ts||0)<60000)m=d};sub(t);
+    setTimeout(()=>{unsub(t);onMsg=prev;r(m)},2500)});
+}
+function becomeHost(full){
+  stopNet();role='host';status='';S=full;S.hostId=myId;
+  let me=P(myId);if(!me){me={id:myId,name:myName,av:myAv,lives:0,wins:0,words:0,last:''};S.players.push(me)}
+  Object.assign(me,{name:myName,av:myAv,on:true});
+  const now=Date.now();S.players.forEach(p=>{if(p.id!==myId)p.seen=now});LS.set('bomba_join',null);
+  onMsg=(t,d)=>{
+    if(!d)return;
+    if(t===base+'/h'&&d.from)onHostMsg(d);
+    else if(t===base+'/t')onTyping(d);
+    else if(t===base+'/meta'&&d.alive&&d.hostId&&d.hostId!==myId&&Date.now()-(d.ts||0)<15000&&d.hostId<myId){toast('Prowadzenie przejął ktoś inny.');LS.set('bomba_host',null);joinRoom(code,myName)}
+  };
+  sub(base+'/h');sub(base+'/meta');sub(base+'/t');
+  const beat=()=>pub(base+'/meta',{alive:1,ts:Date.now(),hostId:myId},true);beat();
+  every(()=>{beat();let ch=false;const t=Date.now();S.players.forEach(p=>{if(p.id!==myId&&p.on&&t-(p.seen||0)>25000){p.on=false;ch=true}});if(ch)commit()},8000);
+  rearm();every(hostTick,150);wake();commit();
+}
+async function hostRoom(c,name,restore){
+  netStart();myName=name;role='host';status='Łączę z serwerem gry…';render();
+  if(!await waitOnline()){status=NOCON;render();while(role==='host'&&!await waitOnline(60000));}
+  if(role!=='host')return;
+  if(restore){const m=await metaInfo(c);if(m&&m.hostId&&m.hostId!==myId){LS.set('bomba_host',null);toast('Grę prowadzi teraz ktoś inny. Dołączasz jako gracz.');return joinRoom(c,name)}}
+  else{let tries=0;while(await metaInfo(c)&&tries++<5)c=newCode()}
+  if(role!=='host')return;
+  code=c;base=PFX+c;becomeHost(restore||newState(c,name));
+}
+function maybePromote(){
+  if(role!=='client'||!lastFull||lastFull.hostId!==myId)return;
+  toast('Teraz Ty prowadzisz grę.');becomeHost(JSON.parse(JSON.stringify(lastFull)));
+}
+async function joinRoom(c,name){
+  stopNet();netStart();myName=name;role='client';code=c;base=PFX+c;joinedOk=false;lastSeq=0;metaOk=false;hostSeen=0;S=null;V=null;lastFull=null;
+  status='Łączę z pokojem '+c+'…';render();
+  onMsg=(t,d)=>{
+    if(t===base+'/meta'){if(d&&d.alive&&Date.now()-(d.ts||0)<60000){metaOk=true;hostSeen=Date.now()}else if(d===null&&joinedOk){toast('Gospodarz zakończył grę.');reset()}}
+    else if(t===base+'/t'&&d)onTyping(d);
+    else if(t===base+'/s'&&d&&d.S){if(!lastFull||d.seq>=(lastFull.seq||0)){lastFull=d.S;if(joinedOk)maybePromote()}}
+    else if(t===base+'/p/'+myId&&d){
+      if(d.t==='state'){if(d.seq<lastSeq)return;lastSeq=d.seq;V=d.s;joinedOk=true;hostSeen=Date.now();status='';LS.set('bomba_join',JSON.stringify({c,name}));render();maybePromote()}
+      else if(d.t==='take'&&d.S){lastFull=d.S;maybePromote()}
+      else if(d.t==='bad'){if(isMine()&&d.n===V.n)bad(d.e)}
+      else if(d.t==='kicked'){toast('Gospodarz usunął Cię z pokoju.');reset()}
+      else if(d.t==='end'){toast('Gospodarz zakończył grę.');reset()}
+    }
+  };
+  sub(base+'/meta');sub(base+'/p/'+myId);sub(base+'/s');sub(base+'/t');wake();
+  if(!await waitOnline()){status=NOCON;render()}
+  if(role!=='client'||code!==c)return;
+  send({t:'hello',name,av:myAv});const t0=Date.now();
+  every(()=>{
+    if(role!=='client'||!online())return;
+    send(joinedOk?{t:'ping'}:{t:'hello',name,av:myAv});
+    const now=Date.now();
+    if(!joinedOk){if(now-t0>15000){if(!metaOk){toast('Nie ma pokoju '+c+'. Sprawdź kod albo poproś o nowy link.');return reset()}status='Pokój istnieje, czekam na gospodarza…';render()}return}
+    const off=now-hostSeen;
+    if(off>25000&&lastFull){
+      const o=lastFull.players.filter(p=>p.id!==lastFull.hostId),cand=[...o.filter(p=>p.on),...o.filter(p=>!p.on)].map(p=>p.id),next=cand[Math.floor((off-25000)/15000)%Math.max(1,cand.length)];
+      if(next===myId){lastFull.hostId=myId;return maybePromote()}
+      const m='Gospodarz jest offline. Prowadzenie przejmie '+nameOf(next)+'…';if(status!==m){status=m;render()}
+    }else if(status){status='';render()}
+  },5000);
+}
+function giveHost(id,andLeave){
+  if(!isHost()||!P(id)||id===myId)return;
+  S.hostId=id;if(andLeave){const nx=S.turn===myId?nextAfter(myId):S.turn;S.players=S.players.filter(p=>p.id!==myId);S.turn=nx}
+  pub(base+'/p/'+id,{t:'take',S:{...S,seq:(S.seq||0)+3}});commit();LS.set('bomba_host',null);
+  const n=myName,c=code;timers.forEach(clearInterval);timers=[];onMsg=null;
+  setTimeout(()=>{if(andLeave){reset();toast('Prowadzenie przekazane.')}else{toast('Prowadzenie przekazane.');joinRoom(c,n)}},600);
+}
+let wl=null;
+async function wake(){try{if(role&&'wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wake();if(role==='client'&&joinedOk&&online())send({t:'ping'})}});
+function reset(){
+  const r=role;stopNet();role=null;code=null;V=null;S=null;status='';lastFull=null;leaveAsk=false;
+  try{wl&&wl.release()}catch(e){}wl=null;if(r==='client')LS.set('bomba_join',null);render();
+}
+let leaveAsk=false;
+const nextHostId=()=>{const o=S.players.filter(p=>p.id!==myId);return (o.find(p=>p.on)||o[0]||{}).id};
+function leave(){
+  if(!V)return role==='host'?(LS.set('bomba_host',null),reset()):reset();
+  if(isHost()){if(S.players.length>1){leaveAsk=true;render();scrollTo(0,0)}else endAll()}
+  else{send({t:'bye'});LS.set('bomba_join',null);setTimeout(reset,300)}
+}
+function endAll(){
+  S.players.forEach(p=>{if(p.id!==myId){pub(base+'/p/'+p.id,{t:'end'});pub(base+'/p/'+p.id,null,true)}});
+  pub(base+'/meta',null,true);pub(base+'/s',null,true);LS.set('bomba_host',null);setTimeout(reset,400);
+}
+
+/* ================= WIDOKI ================= */
+const bomb=(txt,cls='')=>{const n=String(txt).length;return `<svg class="bomb ${cls}" viewBox="0 0 180 176" role="img" aria-label="Bomba: ${esc(txt)}">
+  <path d="M112 38C118 14 134 34 150 22" fill="none" stroke="#7a4a22" stroke-width="7" stroke-linecap="round"/>
+  <g class="spark"><path d="M150 2l5 12 13-4-6 12 13 6-14 4 3 13-11-8-9 11-1-14-14 1 10-10-9-10 14 1z" fill="#ffb300" stroke="#c8203a" stroke-width="2.5" stroke-linejoin="round"/></g>
+  <rect x="93" y="27" width="34" height="24" rx="5" fill="#14161d" transform="rotate(22 110 39)"/><circle cx="84" cy="104" r="69" fill="#14161d"/>
+  <path d="M36 84a52 52 0 0 1 25-29" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity=".85"/>
+  <text x="84" y="108" font-size="${n>3?34:n>2?50:62}">${esc(String(txt).toUpperCase())}</text></svg>`};
+const bangSvg=()=>{let p='';for(let i=0;i<28;i++){const a=i/28*Math.PI*2,r=i%2?64:i%4?98:86;p+=(i?'L':'M')+(120+r*1.18*Math.cos(a)).toFixed(1)+' '+(100+r*Math.sin(a)).toFixed(1)}return `<svg class="bang" viewBox="0 0 240 200" role="img" aria-label="Bum!"><path d="${p}Z" fill="#c8203a" stroke="#14161d" stroke-width="6" stroke-linejoin="round"/><text x="120" y="103">BUM!</text></svg>`};
+function vHome(){
+  return `<section class="hero"><div><h1>Bomba</h1><p>Wpisz słowo z tym fragmentem i podaj bombę dalej, zanim wybuchnie.</p></div>${bomb('rze')}</section>
+  <section class="stack">
+    <input id="nm" maxlength="20" value="${esc(LS.get('imp_name')||'')}" placeholder="Twój pseudonim" aria-label="Twój pseudonim" autocomplete="nickname">
+    <div class="avs" role="radiogroup" aria-label="Wybierz avatar">${AVS.map(a=>`<button class="avb ${a===myAv?'sel':''}" data-av="${a}" role="radio" aria-checked="${a===myAv}">${a}</button>`).join('')}</div>
+    ${urlCode()?`<button class="pri" id="joinurl">Dołącz do pokoju ${esc(urlCode())}</button><button id="create">Załóż własny pokój</button>`
+    :`<button class="pri" id="create">Załóż pokój</button><div class="row"><input class="g" id="jc" maxlength="4" placeholder="Kod pokoju" aria-label="Kod pokoju" autocapitalize="characters" autocomplete="off"><button id="join">Dołącz</button></div>`}
+  </section>
+  <details><summary>Jak grać?</summary><ol>
+    <li>Na bombie jest fragment, np. RZE. Kto ma bombę, wpisuje słowo, które go zawiera: „morze”, „korzeń”, „rzeka”.</li>
+    <li>Dobre słowo podaje bombę następnej osobie, już z nowym fragmentem. Lont cały czas się pali i nikt nie wie, ile zostało.</li>
+    <li>Gdy bomba się trzęsie, wybuch jest blisko. Komu wybuchnie, ten traci życie.</li>
+    <li>Słowa nie mogą się powtarzać. Liczą się słowa ze słownika do gier, także odmienione. Imion i nazw własnych zwykle w nim nie ma.</li>
+    <li>Wygrywa ostatnia osoba z życiem.</li></ol></details>
+  <p><a href="../">Wszystkie gry</a></p>
+  <p class="fine">Słownik: <a href="https://sjp.pl/sl/growy/">SJP.PL</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.pl">CC BY 4.0</a>, <a href="SLOWNIK.txt">zapisany w mniejszym formacie</a>.</p>`;
+}
+const shareLink=()=>location.origin+location.pathname+'#'+code;
+let qrUrl='',qrFor='';
+function qrImg(){
+  const l=shareLink();if(qrFor!==l){qrFor=l;qrUrl='';try{const q=qrcode(0,'M');q.addData(l);q.make();qrUrl=q.createDataURL(6,2)}catch(e){}}
+  return qrUrl?`<img class="qr" src="${qrUrl}" alt="Kod QR z linkiem do pokoju">`:'';
+}
+const LV={r:'Rosnące',e:'Łatwe',m:'Średnie',h:'Trudne'},PC={wolno:'Wolny',normalnie:'Normalny',szybko:'Szybki'};
+const opt=(o,v)=>o.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${l}</option>`).join('');
+const winsTxt=n=>n+' '+pl(n,'wygrana','wygrane','wygranych');
+function vLobby(){
+  const s=V.settings,h=isHost(),n=V.players.filter(p=>p.on).length,no=n<2?'Czekamy na drugą osobę':dictState==='load'?'Wczytuję słownik…':dictState==='err'?'Słownik się nie wczytał, próbuję znowu…':'';
+  return `<section class="row"><div class="g stack"><p>Kod pokoju</p><div class="code">${esc(code)}</div><button class="sm" id="copy" style="justify-self:start">Wyślij link</button></div>${qrImg()}</section>
+  <section class="stack"><h2>W pokoju: ${V.players.length}</h2><ul class="pl">${V.players.map(p=>`<li><span class="e">${esc(avOk(p.av))}</span><span class="n ${p.id===V.me?'me':''}">${esc(p.name)}${p.id===V.me?' (Ty)':''}</span>${p.wins?`<span class="mut">${winsTxt(p.wins)}</span>`:''}${p.id===V.hostId?'<span class="tag">prowadzi</span>':''}${!p.on?'<span class="tag">offline</span>':''}${h&&p.id!==V.me?`${p.on?`<button class="sm ic" data-give="${esc(p.id)}" aria-label="Oddaj prowadzenie: ${esc(p.name)}" title="Oddaj prowadzenie">👑</button>`:''}<button class="sm ic" data-kick="${esc(p.id)}" aria-label="Usuń: ${esc(p.name)}" title="Usuń z pokoju">✕</button>`:''}</li>`).join('')}</ul></section>
+  ${h?`<section class="stack"><div class="g3"><label class="lab">Życia<select id="lives">${opt([[1,'1'],[2,'2'],[3,'3']],s.lives)}</select></label><label class="lab">Fragmenty<select id="level">${opt(Object.entries(LV),s.level)}</select></label><label class="lab">Lont<select id="pace">${opt(Object.entries(PC),s.pace)}</select></label></div>
+    <button class="pri" id="start" ${no?'disabled':''}>${no||'Odpalamy lont'}</button></section>`
+  :`<p>Życia: <b>${s.lives}</b>. Fragmenty: <b>${LV[s.level].toLowerCase()}</b>. Lont: <b>${PC[s.pace].toLowerCase()}</b>. Czekamy, aż ${esc(nameOf(V.hostId))} zacznie.</p>`}`;
+}
+const mk=(w,f)=>{const i=f?w.indexOf(f):-1;return i<0?esc(w):esc(w.slice(0,i))+'<mark>'+esc(f)+'</mark>'+esc(w.slice(i+f.length))};
+const isMine=()=>V&&V.status==='play'&&V.turn===V.me;
+function vStage(){
+  if(V.status==='ready'){
+    const next=V.turn===V.me?'Teraz Ty!':'Teraz '+esc(nameOf(V.turn)),b=V.boom;
+    if(b)return `${bangSvg()}<p class="who">${esc(nameOf(b.id))} ${b.out?'odpada!':'traci życie'}</p><p>Pasowało np. <b>${b.ex.map(esc).join(', ')}</b>.</p>${V.players.filter(p=>p.lives>0).length>1?`<p><b>${next}</b></p>`:''}`;
+    return `${bomb('?')}<p class="who">${V.turn===V.me?'Zaczynasz Ty!':'Zaczyna '+esc(nameOf(V.turn))}</p><p>Dotknij pola poniżej, żeby mieć klawiaturę pod ręką.</p>`;
+  }
+  return `<p class="who">${isMine()?'Masz bombę!':esc(nameOf(V.turn))+' ma bombę'}</p>${bomb(V.frag,'beat')}`;
+}
+const vList=()=>V.players.map(p=>`<li class="${p.id===V.turn&&V.status==='play'?'now':''}${p.lives<1?' out':''}"><span class="e">${esc(avOk(p.av))}</span><span class="n ${p.id===V.me?'me':''}">${esc(p.name)}${p.on?'':' (offline)'}</span><span class="w">${p.last?mk(p.last,p.lf):''}</span><span class="l" aria-label="Życia: ${p.lives}">${p.lives>0?'❤️'.repeat(p.lives):p.last||V.boom?'💥':'ogląda'}</span></li>`).join('');
+function vEnd(){
+  const w=plP(V.winner),r=[...V.players].sort((a,b)=>b.wins-a.wins||b.words-a.words);
+  return `<section class="stack" style="justify-items:center;text-align:center;padding-top:8px"><div style="font-size:84px;line-height:1">${esc(avOk(w?.av))}</div><h2 style="font-size:clamp(30px,9vw,44px)">${w?(w.id===V.me?'Wygrywasz!':esc(w.name)+' wygrywa!'):'Koniec gry'}</h2>
+    <p>${pl(V.count,'Padło','Padły','Padło')} ${V.count} ${pl(V.count,'słowo','słowa','słów')}.${V.longest?` Najdłuższe to <b>${esc(V.longest.w)}</b> (${esc(V.longest.name)}).`:''}</p></section>
+  <ul class="pl">${r.map(p=>`<li><span class="e">${esc(avOk(p.av))}</span><span class="n ${p.id===V.me?'me':''}">${esc(p.name)}</span><span>${p.words} ${pl(p.words,'słowo','słowa','słów')}</span><span class="tag">${winsTxt(p.wins)}</span></li>`).join('')}</ul>
+  ${isHost()?'<section class="stack"><button class="pri" id="start">Zagraj jeszcze raz</button><button class="sm" id="tolobby">Zmień ustawienia</button></section>':`<p>${esc(nameOf(V.hostId))} może zacząć nową grę.</p>`}`;
+}
+function vLeave(){
+  const n=nextHostId();
+  return `<section class="note stack"><h2>Wychodzisz z gry?</h2><p>Prowadzisz tę grę. Oddaj prowadzenie, a reszta zagra dalej.</p>${n?`<button class="pri" id="handleave">Oddaj (${esc(nameOf(n))}) i wyjdź</button>`:''}<div class="row"><button class="sm g" id="endall">Zakończ wszystkim</button><button class="sm g" id="stay">Zostaję</button></div></section>`;
+}
+/* Pole do pisania zostaje w miejscu przez całą grę, żeby klawiatura w telefonie się nie chowała. */
+let shell='',lastKey='',liveTxt='';
+const put=(el,h)=>{if(el&&el._h!==h){el._h=h;el.innerHTML=h}};
+function render(){
+  const app=$('#app'),pre=(status?`<p class="note">${esc(status)}</p>`:V&&wasOnline===false?'<p class="note">Brak połączenia, łączę ponownie…</p>':'')+(V&&leaveAsk&&isHost()?vLeave():'');
+  $('#pre').hidden=!pre;put($('#pre'),pre);
+  put($('#top'),`<b>${V||role?'Bomba':''}</b>${V?`<span>${esc(code)}</span>`:''}<button id="snd" aria-label="${sndOn()?'Wyłącz dźwięk':'Włącz dźwięk'}">${sndOn()?'🔔':'🔕'}</button>${role?`<button id="leave">${V?'Wyjdź':'Anuluj'}</button>`:''}`);
+  const st=V?V.status:'',game=st==='play'||st==='ready',B=document.body.classList;
+  B.toggle('mine',isMine());B.toggle('hot',!!(V&&V.hot));B.toggle('boom',st==='ready'&&!!V.boom);
+  if(!game){
+    shell='';const a=document.activeElement,id=a&&app.contains(a)?a.id:'',v={};for(const k of['nm','jc'])if($('#'+k))v[k]=$('#'+k).value;
+    put(app,!V?(role?'':vHome()):st==='end'?vEnd():vLobby());for(const k in v)if($('#'+k))$('#'+k).value=v[k];
+    if(id&&document.activeElement!==$('#'+id))$('#'+id)?.focus({preventScroll:true});
+    const key=st+(V?V.count:'');if(key!==lastKey){lastKey=key;scrollTo(0,0);if(st==='end')[523,659,784,1047].forEach((f,i)=>tone(f,.3,.25,'triangle',i*.13))}
+    return;
+  }
+  if(shell!=='game'){shell='game';app._h=null;app.innerHTML='<section id="stage" aria-live="polite"></section><form id="wf" autocomplete="off"><input id="w" aria-label="Twoje słowo" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" maxlength="20"><button class="pri" id="sendw">Podaj</button></form><p id="err" role="alert"></p><ul class="pl" id="list"></ul>'}
+  put($('#stage'),vStage());put($('#list'),vList());
+  const w=$('#w'),key=st+V.n+(V.boom?V.boom.id+V.boom.frag:'');
+  w.placeholder=isMine()?'Słowo z '+V.frag.toUpperCase():st==='play'?nameOf(V.turn)+' myśli…':'';
+  if(key!==lastKey){
+    lastKey=key;liveTxt='';w.value='';$('#err').textContent='';
+    if(isMine()){buzz([90,40,90]);tone(880,.12,.3);tone(1175,.16,.3,'triangle',.11);w.focus({preventScroll:true})}
+    else if(st==='ready'&&V.boom){bang();if(V.boom.id===V.me)buzz(500)}
+  }
+}
+/* tykanie słychać tylko u osoby, która ma bombę */
+let tickN=0;setInterval(()=>{if(!isMine())return;tickN++;if(V.hot?tickN%2===0:tickN%6===0)tone(V.hot?1150:820,.04,.16,'square')},150);
+
+/* ================= PISANIE ================= */
+let typeT=0,typeLast=0;
+function sendTyping(){const f=()=>{typeLast=Date.now();typeT=0;if(isMine())pub(base+'/t',{f:myId,n:V.n,x:clean($('#w')?.value)})};if(!typeT)typeT=setTimeout(f,Math.max(0,160-(Date.now()-typeLast)))}
+function onTyping(d){
+  if(!V||d.n!==V.n||d.f!==V.turn||d.f===myId||V.status!=='play'||!$('#w'))return;
+  liveTxt=clean(d.x);$('#w').value=liveTxt;if(d.bad)wobble();
+}
+function wobble(){const f=$('#wf');if(!f)return;f.classList.remove('bad');void f.offsetWidth;f.classList.add('bad')}
+function bad(e){$('#err')&&($('#err').textContent=e);wobble();tone(170,.18,.25,'sawtooth');buzz(60);const w=$('#w');if(w)w.select()}
+function sendWord(){
+  if(!isMine())return;const w=clean($('#w').value),e=checkWord(w,V.frag,V.used);
+  if(e){bad(e);if(w)pub(base+'/t',{f:myId,n:V.n,x:w,bad:1});return}
+  $('#err').textContent='';if(isHost())setWord(myId,w,V.n);else send({t:'word',w,n:V.n});
+}
+document.addEventListener('beforeinput',e=>{if(e.target.id==='w'&&!isMine())e.preventDefault()});
+document.addEventListener('input',e=>{if(e.target.id!=='w')return;if(!isMine()){e.target.value=liveTxt;return}$('#err').textContent='';sendTyping()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='wf')sendWord()});
+document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#sendw'))e.preventDefault()}); /* przycisk nie zabiera klawiatury */
+
+/* ================= ZDARZENIA ================= */
+const urlCode=()=>{const h=location.hash.slice(1).toUpperCase();return /^[A-Z]{4}$/.test(h)?h:''};
+const nick=()=>{const v=($('#nm')?.value||'').trim().slice(0,20);if(!v){toast('Wpisz pseudonim.');$('#nm')?.focus();return null}LS.set('imp_name',v);return v};
+const peerOk=()=>{if(typeof mqtt==='undefined'){toast('Nie wczytał się moduł połączenia. Odśwież stronę.');return false}return true};
+function goJoin(c){const n=nick();if(!n)return;c=String(c||'').trim().toUpperCase();if(!/^[A-Z]{4}$/.test(c))return toast('Kod pokoju ma 4 litery.');if(peerOk())joinRoom(c,n)}
+const BTN={
+  create(){const n=nick();if(n&&peerOk())hostRoom(newCode(),n)},join(){goJoin($('#jc').value)},joinurl(){goJoin(urlCode())},leave,
+  handleave(){giveHost(nextHostId(),true)},endall:endAll,stay(){leaveAsk=false;render()},
+  async copy(){const url=shareLink();try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'Bomba',text:'Dołącz do gry, kod '+code,url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);toast('Link skopiowany')}catch(e){toast(url)}},
+  snd(){LS.set('imp_snd',sndOn()?'0':'1');tone(660);render()}
+};
+const HOST={start:startGame,tolobby(){S.status='lobby';commit()}};
+document.addEventListener('click',e=>{
+  if(e.target.closest('#stage'))$('#w')?.focus({preventScroll:true});
+  const b=e.target.closest('button');if(!b||b.id==='sendw')return;const d=b.dataset;
+  if(d.av){myAv=avOk(d.av);LS.set('imp_av',myAv);render()}
+  else if(d.give&&isHost())giveHost(d.give,false);
+  else if(d.kick&&isHost()){pub(base+'/p/'+d.kick,{t:'kicked'});removePlayer(d.kick)}
+  else if(HOST[b.id]){if(isHost()&&S)HOST[b.id]()}
+  else if(BTN[b.id])BTN[b.id]();
+});
+document.addEventListener('change',e=>{
+  if(!isHost()||!S)return;const s=S.settings,t=e.target;
+  if(t.id==='lives')s.lives=+t.value;else if(t.id==='level')s.level=t.value;else if(t.id==='pace')s.pace=t.value;else return;commit();
+});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;if(e.target.id==='jc')BTN.join();else if(e.target.id==='nm')($('#joinurl')||$('#create')).click()});
+window.addEventListener('hashchange',()=>{if(!role)render()});
+window.addEventListener('beforeunload',e=>{if(isHost()&&S&&S.players.length>1){e.preventDefault();e.returnValue=''}});
+
+/* ================= START ================= */
+render();loadDict();
+if(typeof mqtt!=='undefined'){
+  let h=null,j=null;try{h=JSON.parse(LS.get('bomba_host')||'null');j=JSON.parse(LS.get('bomba_join')||'null')}catch(e){}
+  const n=LS.get('imp_name');
+  if(h&&n&&Date.now()-(h.touched||0)<6*36e5&&(!urlCode()||urlCode()===h.code))hostRoom(h.code,n,h);
+  else if(j&&n&&(!urlCode()||urlCode()===j.c))joinRoom(j.c,n);
+}else toast('Nie wczytał się moduł połączenia. Sprawdź internet i odśwież stronę.');
+}
+</script>
+</body>
+</html>

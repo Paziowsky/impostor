@@ -13,7 +13,7 @@ if(/^#[a-z]{4}$/i.test(location.hash))location.replace('impostor/'+location.sear
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Onest:wght@400;500;700&family=Unbounded:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Onest:wght@400;500;700&family=Titan+One&family=Unbounded:wght@800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
@@ -33,6 +33,7 @@ header{padding:0 6px 24px;display:grid;gap:8px}header p{max-width:46ch}
 .game .go{grid-column:1/-1;font-weight:700;text-align:center;padding:12px;border-radius:99px;color:#fff}
 .imp{background:#efe8dc;color:#1b1613}.imp h2{font:400 clamp(27px,7.6vw,36px)/1.08 "Archivo Black",sans-serif}.imp .go{background:#cf2035;border-radius:12px}
 .fala{background:#ffcb2e;color:#231a52}.fala h2{font:800 clamp(22px,6.4vw,30px)/1.12 Unbounded,sans-serif}.fala .go{background:#231a52}
+.bom{background:#9ad8ff;color:#14161d}.bom h2{font:400 clamp(32px,9vw,42px)/1.08 "Titan One",sans-serif}.bom .go{background:#14161d;border-radius:14px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -59,6 +60,17 @@ header{padding:0 6px 24px;display:grid;gap:8px}header p{max-width:46ch}
       </svg>
       <div><h2>Na jednej fali</h2><p class="who">od 2 do 16 osób</p></div>
       <p class="txt">Jedna osoba widzi cel na skali i nadaje hasło. Reszta ma 30 sekund, żeby ustawić w tym miejscu wskaźnik.</p>
+      <span class="go">Zagraj</span></a></li>
+    <li><a class="game bom" href="bomba/">
+      <svg viewBox="0 0 104 104" aria-hidden="true">
+        <path d="M64 24C68 8 78 22 87 14" fill="none" stroke="#7a4a22" stroke-width="5" stroke-linecap="round"/>
+        <path d="M87 2l3 7 8-2-4 7 8 4-8 2 1 8-6-5-6 6v-8l-8 1 6-6-6-6 9 1z" fill="#ffb300" stroke="#c8203a" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="52" y="17" width="21" height="15" rx="3" fill="#14161d" transform="rotate(22 62 24)"/><circle cx="47" cy="61" r="40" fill="#14161d"/>
+        <path d="M19 50a30 30 0 0 1 14-17" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+        <text x="47" y="65" fill="#fff" font-family="'Titan One',sans-serif" font-size="33" text-anchor="middle" dominant-baseline="central">RZE</text>
+      </svg>
+      <div><h2>Bomba</h2><p class="who">od 2 do 16 osób</p></div>
+      <p class="txt">Wpisz słowo z fragmentem na bombie i podaj ją dalej, zanim wybuchnie. Słownik zna ponad 3 miliony słów.</p>
       <span class="go">Zagraj</span></a></li>
   </ul>
 </main>

@@ -1,0 +1,10 @@
+Słownik: slownik.bin.gz
+Źródło: słownik do gier SJP.PL, https://sjp.pl/sl/growy/ (3 229 855 słów, 2–15 liter).
+Licencja źródła: GPL 2 albo Creative Commons Uznanie autorstwa 4.0 (CC BY 4.0). Tu użyto CC BY 4.0:
+https://creativecommons.org/licenses/by/4.0/deed.pl
+Zmiany: lista słów została zapisana jako skompresowany graf (DAWG); zestaw słów jest bez zmian.
+Pobrano przez archiwum https://github.com/kamilmielnik/scrabble-dictionaries (wersja z 29.11.2026).
+
+fragmenty.json: fragmenty słów z przykładami, dobrane na podstawie tego słownika
+i częstości słów z pakietu wordfreq (https://github.com/rspeer/wordfreq, dane CC BY-SA 4.0).
+Plik fragmenty.json jest udostępniany na licencji CC BY-SA 4.0.
