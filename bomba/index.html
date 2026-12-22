@@ -97,6 +97,20 @@ function inDict(w){
   }
   return end;
 }
+/* polskie znaki są opcjonalne: „z” pasuje też do „ź” i „ż”, ale wpisane „ż” to tylko „ż” */
+const PLAIN={ą:'a',ć:'c',ę:'e',ł:'l',ń:'n',ó:'o',ś:'s',ź:'z',ż:'z'},VAR={a:'aą',c:'cć',e:'eę',l:'lł',n:'nń',o:'oó',s:'sś',z:'zźż'};
+const plain=w=>w.replace(/[ąćęłńóśźż]/g,c=>PLAIN[c]);
+function variants(w){ /* wszystkie słowa ze słownika, które można tak zapisać */
+  const out=[];
+  (function go(k,i,pre){
+    for(;;i++){
+      const e=D[i],c=ABC[(e&63)-1];
+      if((VAR[w[k]]||w[k]).includes(c)){if(k===w.length-1){if(e&128)out.push(pre+c)}else if(e>>>8)go(k+1,e>>>8,pre+c)}
+      if(e&64)return;
+    }
+  })(0,1,'');
+  return out;
+}
 async function gunzip(buf){
   const b=new Uint8Array(buf);if(b[0]!==31||b[1]!==139)return b;
   if(typeof DecompressionStream!=='undefined')return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -169,16 +183,19 @@ function startGame(){
 function arm(){const [a,b]=PACE[S.settings.pace]||PACE.normalnie;setBoom(Date.now()+(a+Math.random()*(b-a))*1000)}
 function setBoom(t){S.boomAt=t;S.hotAt=t-3000-Math.random()*3500;S.hot=Date.now()>=S.hotAt}
 function newTurn(){S.n++;pickFrag();S.status='play';S.boom=null;commit()}
+/* zwraca {w: słowo z polskimi znakami} albo {e: powód odrzucenia} */
 function checkWord(w,frag,used){
-  if(!w)return 'Wpisz słowo.';
-  if(!w.includes(frag))return `Brakuje w nim „${frag.toUpperCase()}”.`;
-  if(used.includes(w))return 'To słowo już padło.';
-  if(D&&!inDict(w))return `Nie ma „${w}” w słowniku.`;
-  return '';
+  if(!w)return {e:'Wpisz słowo.'};
+  if(!plain(w).includes(plain(frag)))return {e:`Brakuje w nim „${frag.toUpperCase()}”.`};
+  if(!D)return used.includes(w)?{e:'To słowo już padło.'}:{w};
+  const all=variants(w);if(!all.length)return {e:`Nie ma „${w}” w słowniku.`};
+  const free=all.filter(x=>!used.includes(x));if(!free.length||(used.includes(w)&&w.includes(frag)))return {e:'To słowo już padło.'};
+  const cost=x=>(x.includes(frag)?0:100)+[...x].filter((c,i)=>c!==w[i]).length;
+  return {w:free.sort((a,b)=>cost(a)-cost(b))[0]};
 }
 const clean=w=>String(w||'').normalize('NFC').toLowerCase().replace(/[^a-ząćęłńóśźż]/g,'').slice(0,20);
 function setWord(id,w,n){
-  if(S.status!=='play'||id!==S.turn||n!==S.n)return;w=clean(w);const e=checkWord(w,S.frag,S.used),p=P(id);if(!p)return;
+  if(S.status!=='play'||id!==S.turn||n!==S.n)return;const c=checkWord(clean(w),S.frag,S.used),e=c.e,p=P(id);if(!p)return;w=c.w;
   if(e){if(id===myId)bad(e);else pub(base+'/p/'+id,{t:'bad',e,n});return}
   S.used.push(w);p.words=(p.words||0)+1;p.last=w;p.lf=S.frag;if(!S.longest||w.length>S.longest.w.length)S.longest={w,name:p.name};
   S.turn=nextAfter(id);if(alive().length<2)return finish();
@@ -355,6 +372,7 @@ function vHome(){
     <li>Dobre słowo podaje bombę następnej osobie, już z nowym fragmentem. Lont cały czas się pali i nikt nie wie, ile zostało.</li>
     <li>Gdy bomba się trzęsie, wybuch jest blisko. Komu wybuchnie, ten traci życie.</li>
     <li>Słowa nie mogą się powtarzać. Liczą się słowa ze słownika do gier, także odmienione. Imion i nazw własnych zwykle w nim nie ma.</li>
+    <li>Polskie znaki są opcjonalne: „rzeke” zaliczy „rzekę”, a „zolw” zaliczy „żółw”.</li>
     <li>Wygrywa ostatnia osoba z życiem.</li></ol></details>
   <p><a href="../">Wszystkie gry</a></p>
   <p class="fine">Słownik: <a href="https://sjp.pl/sl/growy/">SJP.PL</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.pl">CC BY 4.0</a>, <a href="SLOWNIK.txt">zapisany w mniejszym formacie</a>.</p>`;
@@ -376,7 +394,7 @@ function vLobby(){
     <button class="pri" id="start" ${no?'disabled':''}>${no||'Odpalamy lont'}</button></section>`
   :`<p>Życia: <b>${s.lives}</b>. Fragmenty: <b>${LV[s.level].toLowerCase()}</b>. Lont: <b>${PC[s.pace].toLowerCase()}</b>. Czekamy, aż ${esc(nameOf(V.hostId))} zacznie.</p>`}`;
 }
-const mk=(w,f)=>{const i=f?w.indexOf(f):-1;return i<0?esc(w):esc(w.slice(0,i))+'<mark>'+esc(f)+'</mark>'+esc(w.slice(i+f.length))};
+const mk=(w,f)=>{const x=f?w.indexOf(f):-1,i=x<0&&f?plain(w).indexOf(plain(f)):x;return i<0?esc(w):esc(w.slice(0,i))+'<mark>'+esc(w.slice(i,i+f.length))+'</mark>'+esc(w.slice(i+f.length))};
 const isMine=()=>V&&V.status==='play'&&V.turn===V.me;
 function vStage(){
   if(V.status==='ready'){
@@ -437,7 +455,7 @@ function onTyping(d){
 function wobble(){const f=$('#wf');if(!f)return;f.classList.remove('bad');void f.offsetWidth;f.classList.add('bad')}
 function bad(e){$('#err')&&($('#err').textContent=e);wobble();tone(170,.18,.25,'sawtooth');buzz(60);const w=$('#w');if(w)w.select()}
 function sendWord(){
-  if(!isMine())return;const w=clean($('#w').value),e=checkWord(w,V.frag,V.used);
+  if(!isMine())return;const w=clean($('#w').value),{e}=checkWord(w,V.frag,V.used);
   if(e){bad(e);if(w)pub(base+'/t',{f:myId,n:V.n,x:w,bad:1});return}
   $('#err').textContent='';if(isHost())setWord(myId,w,V.n);else send({t:'word',w,n:V.n});
 }
